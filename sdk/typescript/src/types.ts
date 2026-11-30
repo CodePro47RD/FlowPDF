@@ -3,7 +3,7 @@
  * Fully aligned with FlowPDF Pydantic v2 AST Specifications.
  */
 
-export type PageSize = 'A4' | 'Letter' | 'Legal' | 'A3' | 'A5' | string;
+export type PageSize = 'A4' | 'Letter' | 'Legal' | 'A3' | 'A5' | '80mm' | '58mm' | '57mm' | 'POS-80' | 'POS-58' | 'ticket' | 'receipt' | string;
 export type PageOrientation = 'portrait' | 'landscape';
 
 export interface PageConfig {
@@ -14,6 +14,10 @@ export interface PageConfig {
     margin_bottom?: number;
     margin_left?: number;
     margin_right?: number;
+    width?: number;
+    height?: number;
+    auto_height?: boolean;
+    roll?: boolean;
 }
 
 export type TextStyle = 'h1' | 'h2' | 'h3' | 'h4' | 'body' | 'caption' | 'code' | string;
@@ -58,6 +62,7 @@ export interface DividerComponent {
     thickness?: number;
     color?: string;
     margin?: number;
+    style?: 'solid' | 'dashed' | 'dotted' | string;
 }
 
 export interface PageNumberComponent {
@@ -163,6 +168,7 @@ export interface QrComponent {
     size?: number;
     fill_color?: string;
     back_color?: string;
+    alignment?: HorizontalAlignment;
 }
 
 export interface BarcodeComponent {
@@ -172,6 +178,7 @@ export interface BarcodeComponent {
     width?: number;
     height?: number;
     include_text?: boolean;
+    alignment?: HorizontalAlignment;
 }
 
 export type AnyComponent =

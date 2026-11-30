@@ -212,6 +212,7 @@ impl ChartRenderer {
                     y2: line_y,
                     thickness: 0.5,
                     color: theme.grid_color,
+                    style: None,
                 });
             }
 
@@ -385,6 +386,7 @@ impl ChartRenderer {
                     y2: line_y,
                     thickness: 0.5,
                     color: theme.grid_color,
+                    style: None,
                 });
             }
 
@@ -431,6 +433,7 @@ impl ChartRenderer {
                         y2: py,
                         thickness: 2.0,
                         color,
+                        style: None,
                     });
 
                     if is_area {
@@ -572,6 +575,7 @@ impl ChartRenderer {
                     y2: y1,
                     thickness: 1.0,
                     color,
+                    style: None,
                 });
                 ops.push(PdfOp::Line {
                     x1,
@@ -580,6 +584,7 @@ impl ChartRenderer {
                     y2,
                     thickness: 1.5,
                     color,
+                    style: None,
                 });
             }
 

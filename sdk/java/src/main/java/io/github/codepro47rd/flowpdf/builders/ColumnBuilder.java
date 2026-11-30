@@ -45,14 +45,19 @@ public class ColumnBuilder {
         return spacer(10.0);
     }
 
-    public ColumnBuilder divider(double thickness, String color, double margin) {
+    public ColumnBuilder divider(double thickness, String color, double margin, String style) {
         Map<String, Object> div = new LinkedHashMap<>();
         div.put("type", "divider");
         div.put("thickness", thickness);
         div.put("margin", margin);
         if (color != null) div.put("color", color);
+        if (style != null) div.put("style", style);
         items.add(div);
         return this;
+    }
+
+    public ColumnBuilder divider(double thickness, String color, double margin) {
+        return divider(thickness, color, margin, null);
     }
 
     public ColumnBuilder divider(double thickness, String color) {
@@ -81,26 +86,35 @@ public class ColumnBuilder {
         return this;
     }
 
-    public ColumnBuilder qr(String value, double size, String fillColor, String backColor) {
+    public ColumnBuilder qr(String value, double size, String fillColor, String backColor, String alignment) {
         Map<String, Object> qr = new LinkedHashMap<>();
         qr.put("type", "qr");
         qr.put("value", value);
         qr.put("size", size);
         if (fillColor != null) qr.put("fill_color", fillColor);
         if (backColor != null) qr.put("back_color", backColor);
+        if (alignment != null) qr.put("alignment", alignment);
         items.add(qr);
         return this;
     }
 
+    public ColumnBuilder qr(String value, double size, String fillColor, String backColor) {
+        return qr(value, size, fillColor, backColor, null);
+    }
+
+    public ColumnBuilder qr(String value, double size, String alignment) {
+        return qr(value, size, null, null, alignment);
+    }
+
     public ColumnBuilder qr(String value, double size) {
-        return qr(value, size, null, null);
+        return qr(value, size, null, null, null);
     }
 
     public ColumnBuilder qrCode(String value, double size) {
         return qr(value, size);
     }
 
-    public ColumnBuilder barcode(String value, String barcodeType, double width, double height, boolean includeText) {
+    public ColumnBuilder barcode(String value, String barcodeType, double width, double height, boolean includeText, String alignment) {
         Map<String, Object> bc = new LinkedHashMap<>();
         bc.put("type", "barcode");
         bc.put("value", value);
@@ -108,12 +122,21 @@ public class ColumnBuilder {
         bc.put("width", width);
         bc.put("height", height);
         bc.put("include_text", includeText);
+        if (alignment != null) bc.put("alignment", alignment);
         items.add(bc);
         return this;
     }
 
+    public ColumnBuilder barcode(String value, String barcodeType, double width, double height, boolean includeText) {
+        return barcode(value, barcodeType, width, height, includeText, null);
+    }
+
+    public ColumnBuilder barcode(String value, double width, double height, String alignment) {
+        return barcode(value, "code128", width, height, true, alignment);
+    }
+
     public ColumnBuilder barcode(String value) {
-        return barcode(value, "code128", 150.0, 40.0, true);
+        return barcode(value, "code128", 150.0, 40.0, true, null);
     }
 
     public ColumnBuilder container(Consumer<ContainerBuilder> configure) {

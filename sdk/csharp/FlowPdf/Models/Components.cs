@@ -371,6 +371,10 @@ namespace FlowPdf.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? BackColor { get; set; }
 
+        [JsonPropertyName("alignment")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Alignment { get; set; }
+
         public QrComponent() { }
 
         public QrComponent(string value, double size = 80.0)
@@ -396,6 +400,10 @@ namespace FlowPdf.Models
 
         [JsonPropertyName("include_text")]
         public bool IncludeText { get; set; } = true;
+
+        [JsonPropertyName("alignment")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Alignment { get; set; }
 
         public BarcodeComponent() { }
 
@@ -430,6 +438,10 @@ namespace FlowPdf.Models
 
         [JsonPropertyName("margin")]
         public double Margin { get; set; } = 8.0;
+
+        [JsonPropertyName("style")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Style { get; set; }
 
         public DividerComponent() { }
 

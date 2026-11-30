@@ -60,6 +60,47 @@ export class PageConfigBuilder {
         return this;
     }
 
+    roll80mm(margin: number = 10): this {
+        this.config.size = '80mm';
+        this.config.margin = margin;
+        this.config.roll = true;
+        return this;
+    }
+
+    roll58mm(margin: number = 8): this {
+        this.config.size = '58mm';
+        this.config.margin = margin;
+        this.config.roll = true;
+        return this;
+    }
+
+    thermalPos(size: PageSize = '80mm', margin: number = 10): this {
+        this.config.size = size;
+        this.config.margin = margin;
+        this.config.roll = true;
+        return this;
+    }
+
+    autoHeight(enabled: boolean = true): this {
+        this.config.auto_height = enabled;
+        return this;
+    }
+
+    roll(enabled: boolean = true): this {
+        this.config.roll = enabled;
+        return this;
+    }
+
+    width(width: number): this {
+        this.config.width = width;
+        return this;
+    }
+
+    height(height: number): this {
+        this.config.height = height;
+        return this;
+    }
+
     build(): PageConfig {
         return this.config;
     }
@@ -307,8 +348,8 @@ export class ColumnBuilder {
         return this;
     }
 
-    divider(color?: string, thickness = 1.0, margin = 8.0): this {
-        this._column.items.push({ type: 'divider', color, thickness, margin });
+    divider(color?: string, thickness = 1.0, margin = 8.0, style?: string): this {
+        this._column.items.push({ type: 'divider', color, thickness, margin, style });
         return this;
     }
 
@@ -338,13 +379,13 @@ export class ColumnBuilder {
         return this;
     }
 
-    qr(value: string, size = 80): this {
-        this._column.items.push({ type: 'qr', value, size });
+    qr(value: string, size = 80, alignment?: HorizontalAlignment): this {
+        this._column.items.push({ type: 'qr', value, size, alignment });
         return this;
     }
 
-    barcode(value: string, barcodeType: BarcodeType = 'code128', width = 180, height = 50): this {
-        this._column.items.push({ type: 'barcode', value, barcode_type: barcodeType, width, height });
+    barcode(value: string, barcodeType: BarcodeType = 'code128', width = 180, height = 50, alignment?: HorizontalAlignment): this {
+        this._column.items.push({ type: 'barcode', value, barcode_type: barcodeType, width, height, alignment });
         return this;
     }
 

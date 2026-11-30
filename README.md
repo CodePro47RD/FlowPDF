@@ -390,6 +390,57 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ---
 
+## 🧾 Impresoras Térmicas POS (Tickets y Recibos)
+
+FlowPDF incluye soporte nativo de primera clase para impresoras térmicas de tickets y puntos de venta (POS) de **80mm** (3 pulgadas) y **58mm** (2 pulgadas), ideales para cajas registradoras, restaurantes, farmacias, supermercados y facturación electrónica fiscal (e-CF, DGII, etc.):
+
+- **Rollo Continuo con Altura Automática (`auto_height` / `roll: true`)**: La altura del PDF se adapta dinámicamente al contenido exacto del ticket más sus márgenes, evitando el desperdicio de papel térmico y permitiendo que la guillotina de la impresora corte exactamente donde termina el recibo.
+- **Tamaños estándar**: `"80mm"` (226.77 pt), `"58mm"` (164.41 pt), `"57mm"`, `"POS-80"`, `"POS-58"`, `"ticket"`, `"receipt"`, o dimensiones personalizadas (`"80x150mm"` o indicando `width` y `height` en puntos).
+- **Separadores térmicos**: Líneas divisorias con patrones discontinuos o punteados (`style: "dashed"` o `"dotted"`).
+- **Alineación de Códigos**: Códigos QR y Códigos de Barras (Code128) con alineación centrada o personalizada (`alignment: "center"`).
+
+```json
+{
+  "page": {
+    "size": "80mm",
+    "margin": 10.0
+  },
+  "content": [
+    { "type": "text", "value": "FARMACIA MODELO", "alignment": "center", "bold": true, "font_size": 12 },
+    { "type": "text", "value": "RNC: 101-00000-1 | Tel: (809) 555-0101", "alignment": "center", "font_size": 7.5 },
+    { "type": "divider", "style": "dashed", "margin": 4.0 },
+    {
+      "type": "table",
+      "columns": [
+        { "title": "CANT", "field": "cant", "width": 25, "align": "left" },
+        { "title": "DESCRIPCIÓN", "field": "desc", "flex": 1, "align": "left" },
+        { "title": "TOTAL", "field": "total", "width": 45, "align": "right" }
+      ],
+      "data": [
+        { "cant": "1", "desc": "Paracetamol 500mg", "total": "$75.00" },
+        { "cant": "2", "desc": "Suero Oral 500ml", "total": "$160.00" }
+      ],
+      "font_size": 7.5,
+      "zebra": false,
+      "border_width": 0.0
+    },
+    { "type": "divider", "style": "dashed", "margin": 4.0 },
+    {
+      "type": "row",
+      "items": [
+        { "flex": 1, "item": { "type": "text", "value": "TOTAL RD$:", "bold": true, "alignment": "right" } },
+        { "width": 55, "item": { "type": "text", "value": "$235.00", "bold": true, "alignment": "right" } }
+      ]
+    },
+    { "type": "qr", "value": "https://dgii.gov.do/ecf", "size": 65, "alignment": "center" },
+    { "type": "barcode", "value": "TK-2026-00412", "width": 130, "height": 25, "alignment": "center" },
+    { "type": "text", "value": "¡Gracias por su compra!", "alignment": "center", "font_size": 7.5 }
+  ]
+}
+```
+
+---
+
 ## 🔌 Interfaz C ABI / FFI
 
 FlowPDF expone funciones nativas con convención de llamada C para permitir integración in-process de ultra alta velocidad desde cualquier lenguaje:

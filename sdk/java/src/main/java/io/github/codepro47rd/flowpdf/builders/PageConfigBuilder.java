@@ -23,6 +23,67 @@ public class PageConfigBuilder {
     public PageConfigBuilder a3() { return size("A3"); }
     public PageConfigBuilder a5() { return size("A5"); }
 
+    public PageConfigBuilder roll80mm(double margin) {
+        size("80mm");
+        margin(margin);
+        config.put("roll", true);
+        return this;
+    }
+
+    public PageConfigBuilder roll80mm() {
+        return roll80mm(10.0);
+    }
+
+    public PageConfigBuilder roll58mm(double margin) {
+        size("58mm");
+        margin(margin);
+        config.put("roll", true);
+        return this;
+    }
+
+    public PageConfigBuilder roll58mm() {
+        return roll58mm(8.0);
+    }
+
+    public PageConfigBuilder thermalPos(String size, double margin) {
+        size(size);
+        margin(margin);
+        config.put("roll", true);
+        return this;
+    }
+
+    public PageConfigBuilder thermalPos() {
+        return thermalPos("80mm", 10.0);
+    }
+
+    public PageConfigBuilder autoHeight(boolean enabled) {
+        config.put("auto_height", enabled);
+        return this;
+    }
+
+    public PageConfigBuilder autoHeight() {
+        return autoHeight(true);
+    }
+
+    public PageConfigBuilder roll(boolean enabled) {
+        config.put("roll", enabled);
+        return this;
+    }
+
+    public PageConfigBuilder roll() {
+        return roll(true);
+    }
+
+    public PageConfigBuilder width(double width) {
+        config.put("width", width);
+        return this;
+    }
+
+    public PageConfigBuilder height(double height) {
+        config.put("height", height);
+        return this;
+    }
+
     public PageConfigBuilder orientation(String orientation) {
         config.put("orientation", orientation);
         return this;

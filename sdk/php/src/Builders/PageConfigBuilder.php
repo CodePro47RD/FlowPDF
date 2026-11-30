@@ -22,6 +22,54 @@ class PageConfigBuilder
     public function a3(): self { return $this->size('A3'); }
     public function a5(): self { return $this->size('A5'); }
 
+    public function roll80mm(float $margin = 10.0): self
+    {
+        $this->size('80mm');
+        $this->margin($margin);
+        $this->config['roll'] = true;
+        return $this;
+    }
+
+    public function roll58mm(float $margin = 8.0): self
+    {
+        $this->size('58mm');
+        $this->margin($margin);
+        $this->config['roll'] = true;
+        return $this;
+    }
+
+    public function thermalPos(string $size = '80mm', float $margin = 10.0): self
+    {
+        $this->size($size);
+        $this->margin($margin);
+        $this->config['roll'] = true;
+        return $this;
+    }
+
+    public function autoHeight(bool $enabled = true): self
+    {
+        $this->config['auto_height'] = $enabled;
+        return $this;
+    }
+
+    public function roll(bool $enabled = true): self
+    {
+        $this->config['roll'] = $enabled;
+        return $this;
+    }
+
+    public function width(float $width): self
+    {
+        $this->config['width'] = $width;
+        return $this;
+    }
+
+    public function height(float $height): self
+    {
+        $this->config['height'] = $height;
+        return $this;
+    }
+
     public function orientation(string $orientation): self
     {
         $this->config['orientation'] = $orientation;

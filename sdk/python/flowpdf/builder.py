@@ -56,6 +56,40 @@ class PageConfigBuilder:
         self._config["margin_left"] = float(left)
         return self
 
+    def roll_80mm(self, margin: float = 10.0) -> PageConfigBuilder:
+        self._config["size"] = "80mm"
+        self._config["margin"] = float(margin)
+        self._config["roll"] = True
+        return self
+
+    def roll_58mm(self, margin: float = 8.0) -> PageConfigBuilder:
+        self._config["size"] = "58mm"
+        self._config["margin"] = float(margin)
+        self._config["roll"] = True
+        return self
+
+    def thermal_pos(self, size: str = "80mm", margin: float = 10.0) -> PageConfigBuilder:
+        self._config["size"] = size
+        self._config["margin"] = float(margin)
+        self._config["roll"] = True
+        return self
+
+    def auto_height(self, enabled: bool = True) -> PageConfigBuilder:
+        self._config["auto_height"] = enabled
+        return self
+
+    def roll(self, enabled: bool = True) -> PageConfigBuilder:
+        self._config["roll"] = enabled
+        return self
+
+    def width(self, width: float) -> PageConfigBuilder:
+        self._config["width"] = float(width)
+        return self
+
+    def height(self, height: float) -> PageConfigBuilder:
+        self._config["height"] = float(height)
+        return self
+
     def build(self) -> Dict[str, Any]:
         return dict(self._config)
 
@@ -404,10 +438,12 @@ class ColumnBuilder:
         self._column["items"].append({"type": "spacer", "height": float(height)})
         return self
 
-    def divider(self, thickness: float = 1.0, color: Optional[str] = None, margin: float = 5.0) -> ColumnBuilder:
+    def divider(self, thickness: float = 1.0, color: Optional[str] = None, margin: float = 5.0, style: Optional[str] = None) -> ColumnBuilder:
         div: Dict[str, Any] = {"type": "divider", "thickness": float(thickness), "margin": float(margin)}
         if color:
             div["color"] = color
+        if style:
+            div["style"] = style
         self._column["items"].append(div)
         return self
 

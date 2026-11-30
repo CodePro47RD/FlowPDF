@@ -167,12 +167,23 @@ impl PdfEngine {
     }
 
     pub fn render(&self, doc_ast: &DocumentDefinitionAst, data: Option<&Value>) -> Result<Vec<u8>, String> {
-        let (page_w, page_h) = PageSize::from_str(&doc_ast.page.size).dimensions(&doc_ast.page.orientation);
+        let (mut page_w, default_page_h) = if let Some((cw, ch)) = PageSize::parse_custom_dimensions(&doc_ast.page.size) {
+            (cw, ch)
+        } else {
+            PageSize::from_str(&doc_ast.page.size).dimensions(&doc_ast.page.orientation)
+        };
+
+        if let Some(w) = doc_ast.page.width {
+            page_w = w;
+        }
+
+        let is_roll = doc_ast.page.is_roll();
+
         let margin_top = doc_ast.page.margin_top.unwrap_or(doc_ast.page.margin);
         let margin_bottom = doc_ast.page.margin_bottom.unwrap_or(doc_ast.page.margin);
         let margin_left = doc_ast.page.margin_left.unwrap_or(doc_ast.page.margin);
         let margin_right = doc_ast.page.margin_right.unwrap_or(doc_ast.page.margin);
-        let content_w = page_w - (margin_left + margin_right);
+        let content_w = (page_w - (margin_left + margin_right)).max(10.0);
 
         let mut ctx = RenderCtx {
             data,
@@ -214,22 +225,57 @@ impl PdfEngine {
         };
 
         let top = margin_top + if doc_ast.header.is_some() { header_h + HEADER_GAP } else { 0.0 };
-        let footer_y = page_h - margin_bottom - footer_h;
-        let bottom = if doc_ast.footer.is_some() { footer_y - HEADER_GAP } else { page_h - margin_bottom };
 
-        // 2. Contenido: fluye por las páginas que hagan falta
-        let mut pager = Pager::new(top, bottom);
-        match &doc_ast.content {
-            ContentAst::Single(comp) => self.flow(comp, &mut ctx, margin_left, content_w, &mut pager)?,
-            // Igual que una columna con la separación del contenido
-            ContentAst::Multiple(items) => {
-                let column = ComponentAst::Column { items: items.clone(), spacing: CONTENT_GAP };
-                self.flow(&column, &mut ctx, margin_left, content_w, &mut pager)?;
+        let (page_h, pages, footer_y) = if is_roll {
+            // Modo rollo térmico continuo (Auto-height): no se parte en páginas arbitrarias
+            let mut pager = Pager::new(top, 100_000.0);
+            match &doc_ast.content {
+                ContentAst::Single(comp) => self.flow(comp, &mut ctx, margin_left, content_w, &mut pager)?,
+                ContentAst::Multiple(items) => {
+                    let column = ComponentAst::Column { items: items.clone(), spacing: CONTENT_GAP };
+                    self.flow(&column, &mut ctx, margin_left, content_w, &mut pager)?;
+                }
             }
-        }
+
+            let content_end_y = pager.y;
+            let has_content = content_end_y > top;
+            let f_y = if doc_ast.footer.is_some() {
+                if has_content {
+                    content_end_y + HEADER_GAP
+                } else {
+                    top
+                }
+            } else {
+                content_end_y
+            };
+
+            let calc_h = if doc_ast.footer.is_some() {
+                f_y + footer_h + margin_bottom
+            } else {
+                content_end_y + margin_bottom
+            };
+
+            let final_h = doc_ast.page.height.unwrap_or_else(|| calc_h.max(30.0));
+            (final_h, pager.pages, f_y)
+        } else {
+            // Modo paginado tradicional (A4, Letter, etc. o altura fija especificada)
+            let fixed_h = doc_ast.page.height.unwrap_or(default_page_h);
+            let f_y = fixed_h - margin_bottom - footer_h;
+            let bottom = if doc_ast.footer.is_some() { f_y - HEADER_GAP } else { fixed_h - margin_bottom };
+
+            let mut pager = Pager::new(top, bottom);
+            match &doc_ast.content {
+                ContentAst::Single(comp) => self.flow(comp, &mut ctx, margin_left, content_w, &mut pager)?,
+                ContentAst::Multiple(items) => {
+                    let column = ComponentAst::Column { items: items.clone(), spacing: CONTENT_GAP };
+                    self.flow(&column, &mut ctx, margin_left, content_w, &mut pager)?;
+                }
+            }
+            (fixed_h, pager.pages, f_y)
+        };
 
         // 3. Encabezado y pie en cada página, ya con el total de páginas
-        let mut pages = pager.pages;
+        let mut pages = pages;
         ctx.total_pages = pages.len();
         for (idx, ops) in pages.iter_mut().enumerate() {
             ctx.page = idx + 1;
@@ -365,7 +411,7 @@ impl PdfEngine {
 
             ComponentAst::Spacer { height } => Ok(Size::new(available_w, *height)),
 
-            ComponentAst::Divider { thickness, color, margin } => {
+            ComponentAst::Divider { thickness, color, margin, style } => {
                 let div_color = color.as_deref().map(Color::from_hex).unwrap_or(Color::rgb(0.8, 0.85, 0.9));
                 let line_y = y + margin;
                 ops.push(PdfOp::Line {
@@ -375,6 +421,7 @@ impl PdfEngine {
                     y2: line_y,
                     thickness: *thickness,
                     color: div_color,
+                    style: style.clone(),
                 });
                 Ok(Size::new(available_w, margin * 2.0 + thickness))
             }
@@ -450,6 +497,7 @@ impl PdfEngine {
                 background,
                 border_color,
                 border_width,
+                alignment,
                 ..
             } => {
                 let m = margin.unwrap_or(0.0);
@@ -466,6 +514,15 @@ impl PdfEngine {
                 };
 
                 let target_h = height.unwrap_or(child_size.height + (p * 2.0));
+
+                let child_offset_x = match alignment.as_deref() {
+                    Some("center") => ((target_w - (p * 2.0) - child_size.width) / 2.0).max(0.0),
+                    Some("right") => (target_w - (p * 2.0) - child_size.width).max(0.0),
+                    _ => 0.0,
+                };
+                if child_offset_x > 0.0 {
+                    child_ops = child_ops.into_iter().map(|op| op.translate_x(child_offset_x)).collect();
+                }
 
                 if let Some(bg_hex) = background {
                     ops.push(PdfOp::RectFill {
@@ -497,11 +554,17 @@ impl PdfEngine {
                 Ok(Size::new(available_w, row_y - y))
             }
 
-            ComponentAst::Qr { value, size, fill_color, .. } => {
+            ComponentAst::Qr { value, size, fill_color, alignment, .. } => {
                 let interpolated = interpolate_string(value, ctx.data);
                 let qr = QrCode::new(interpolated.as_bytes()).map_err(|e| e.to_string())?;
                 let qr_size = *size;
                 let color = fill_color.as_deref().map(Color::from_hex).unwrap_or(Color::black());
+
+                let start_x = match alignment.as_deref().unwrap_or("left") {
+                    "center" => x + ((available_w - qr_size) / 2.0).max(0.0),
+                    "right" => x + (available_w - qr_size).max(0.0),
+                    _ => x,
+                };
 
                 let modules = qr.to_colors();
                 let width_in_modules = qr.width();
@@ -512,7 +575,7 @@ impl PdfEngine {
                         if modules[row * width_in_modules + col] == qrcode::Color::Dark {
                             ops.push(PdfOp::RectFill {
                                 rect: Rect::new(
-                                    x + (col as f32 * module_size),
+                                    start_x + (col as f32 * module_size),
                                     y + (row as f32 * module_size),
                                     module_size,
                                     module_size,
@@ -526,9 +589,15 @@ impl PdfEngine {
                 Ok(Size::new(qr_size, qr_size))
             }
 
-            ComponentAst::Barcode { value, width, height, .. } => {
+            ComponentAst::Barcode { value, width, height, alignment, .. } => {
                 let interpolated = interpolate_string(value, ctx.data);
                 let color = Color::black();
+
+                let start_x = match alignment.as_deref().unwrap_or("left") {
+                    "center" => x + ((available_w - *width) / 2.0).max(0.0),
+                    "right" => x + (available_w - *width).max(0.0),
+                    _ => x,
+                };
 
                 if let Some(encoded) = Code128::encode(&interpolated) {
                     let bar_count = encoded.len();
@@ -537,7 +606,7 @@ impl PdfEngine {
                     for (idx, char_bit) in encoded.chars().enumerate() {
                         if char_bit == '1' {
                             ops.push(PdfOp::RectFill {
-                                rect: Rect::new(x + (idx as f32 * bar_w), y, bar_w, *height),
+                                rect: Rect::new(start_x + (idx as f32 * bar_w), y, bar_w, *height),
                                 color,
                             });
                         }
@@ -548,7 +617,7 @@ impl PdfEngine {
                         text: interpolated,
                         font_ref: "/F1".to_string(),
                         size: 8.0,
-                        x: x + ((width - text_w) / 2.0).max(0.0),
+                        x: start_x + ((width - text_w) / 2.0).max(0.0),
                         y: y + height + 2.0,
                         color: Color::rgb(0.3, 0.3, 0.3),
                     });
@@ -935,7 +1004,7 @@ impl PdfEngine {
                     });
                 }
                 if let Some((color, thickness)) = t.border {
-                    ops.push(PdfOp::Line { x1: x, y1: y + h, x2: x + table_w, y2: y + h, thickness, color });
+                    ops.push(PdfOp::Line { x1: x, y1: y + h, x2: x + table_w, y2: y + h, thickness, color, style: None });
                 }
             }
             TableRow::Data { cells, h, alt } => {
@@ -943,7 +1012,7 @@ impl PdfEngine {
                     ops.push(PdfOp::RectFill { rect: Rect::new(x, y, table_w, *h), color });
                 }
                 if let Some((color, thickness)) = t.border {
-                    ops.push(PdfOp::Line { x1: x, y1: y + h, x2: x + table_w, y2: y + h, thickness, color });
+                    ops.push(PdfOp::Line { x1: x, y1: y + h, x2: x + table_w, y2: y + h, thickness, color, style: None });
                 }
                 self.draw_cells(t, cells, x, y, false, t.text_color, ops);
             }
@@ -1154,12 +1223,17 @@ fn page_content(page_w: f32, page_h: f32, ops: Vec<PdfOp>, watermarks: &[Waterma
                 )
                 .unwrap();
             }
-            PdfOp::Line { x1, y1, x2, y2, thickness, color } => {
+            PdfOp::Line { x1, y1, x2, y2, thickness, color, style } => {
                 let pdf_y1 = page_h - y1;
                 let pdf_y2 = page_h - y2;
+                let dash_op = match style.as_deref() {
+                    Some("dashed") | Some("dash") => "[3 2] 0 d ",
+                    Some("dotted") | Some("dot") => "[1 2] 0 d ",
+                    _ => "",
+                };
                 writeln!(
                     content_stream,
-                    "q {thickness} w {r:.3} {g:.3} {b:.3} RG {x1:.2} {pdf_y1:.2} m {x2:.2} {pdf_y2:.2} l S Q",
+                    "q {dash_op}{thickness} w {r:.3} {g:.3} {b:.3} RG {x1:.2} {pdf_y1:.2} m {x2:.2} {pdf_y2:.2} l S Q",
                     r = color.r,
                     g = color.g,
                     b = color.b,
@@ -1310,7 +1384,7 @@ fn wrap_cell(text: &str, col_w: f32, bold: bool, size: f32, pad_x: f32) -> Vec<S
 
 pub enum PdfOp {
     Text { text: String, font_ref: String, size: f32, x: f32, y: f32, color: Color },
-    Line { x1: f32, y1: f32, x2: f32, y2: f32, thickness: f32, color: Color },
+    Line { x1: f32, y1: f32, x2: f32, y2: f32, thickness: f32, color: Color, style: Option<String> },
     RectFill { rect: Rect, color: Color },
     RectStroke { rect: Rect, thickness: f32, color: Color },
     /// Imagen registrada (`alias` = `/ImN`) dibujada en `rect`; `clip` la recorta (ajuste `cover`).
@@ -1323,7 +1397,19 @@ impl PdfOp {
         let mover = |r: Rect| Rect::new(r.x, r.y + dy, r.width, r.height);
         match self {
             PdfOp::Text { text, font_ref, size, x, y, color } => PdfOp::Text { text, font_ref, size, x, y: y + dy, color },
-            PdfOp::Line { x1, y1, x2, y2, thickness, color } => PdfOp::Line { x1, y1: y1 + dy, x2, y2: y2 + dy, thickness, color },
+            PdfOp::Line { x1, y1, x2, y2, thickness, color, style } => PdfOp::Line { x1, y1: y1 + dy, x2, y2: y2 + dy, thickness, color, style },
+            PdfOp::RectFill { rect, color } => PdfOp::RectFill { rect: mover(rect), color },
+            PdfOp::RectStroke { rect, thickness, color } => PdfOp::RectStroke { rect: mover(rect), thickness, color },
+            PdfOp::Image { alias, rect, clip } => PdfOp::Image { alias, rect: mover(rect), clip: clip.map(mover) },
+        }
+    }
+
+    /// La misma operación desplazada `dx` hacia la derecha (para alineación horizontal).
+    fn translate_x(self, dx: f32) -> Self {
+        let mover = |r: Rect| Rect::new(r.x + dx, r.y, r.width, r.height);
+        match self {
+            PdfOp::Text { text, font_ref, size, x, y, color } => PdfOp::Text { text, font_ref, size, x: x + dx, y, color },
+            PdfOp::Line { x1, y1, x2, y2, thickness, color, style } => PdfOp::Line { x1: x1 + dx, y1, x2: x2 + dx, y2, thickness, color, style },
             PdfOp::RectFill { rect, color } => PdfOp::RectFill { rect: mover(rect), color },
             PdfOp::RectStroke { rect, thickness, color } => PdfOp::RectStroke { rect: mover(rect), thickness, color },
             PdfOp::Image { alias, rect, clip } => PdfOp::Image { alias, rect: mover(rect), clip: clip.map(mover) },

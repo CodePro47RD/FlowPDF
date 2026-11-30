@@ -3,15 +3,15 @@ name = "flowpdf"
 version = "1.0.0"
 edition = "2021"
 authors = ["Edwin Abreu", "Felix R. Benzan", "FlowPDF Contributors"]
-description = "Dominican open-source report and PDF generation engine in Rust (made in the Dominican Republic)"
+description = "Dominican open-source report, receipt, POS and PDF generation engine in Rust (made in the Dominican Republic)"
 license = "MIT"
 repository = "https://github.com/CodePro47RD/FlowPDF"
 homepage = "https://codepro47rd.github.io/FlowPDF/"
 readme = "README.md"
-keywords = ["pdf", "report", "document", "barcode", "chart"]
+keywords = ["pdf", "report", "receipt", "pos", "thermal"]
 categories = ["text-processing", "rendering"]
 # Solo el código del motor: sin docs/, sdk/ ni binarios (límite de 10 MB en crates.io)
-include = ["/src/**", "/tests/**", "/Cargo.toml", "/README.md", "/LICENSE"]
+include = ["/src/**", "/tests/**", "/examples/*.rs", "/Cargo.toml", "/README.md", "/LICENSE"]
 
 [lib]
 name = "flowpdf"

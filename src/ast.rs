@@ -14,11 +14,37 @@ pub struct PageConfigAst {
     pub margin_left: Option<f32>,
     pub margin_right: Option<f32>,
     pub watermark: Option<WatermarkAst>,
+    /// Ancho personalizado de la página en puntos (anula el ancho de `size`).
+    pub width: Option<f32>,
+    /// Altura personalizada de la página en puntos (anula la altura de `size`).
+    pub height: Option<f32>,
+    /// Si es `true`, ajusta la altura del PDF exactamente al contenido (ideal para tickets térmicos POS).
+    pub auto_height: Option<bool>,
+    /// Sinónimo de `auto_height` para rollos continuos de tickets térmicos.
+    pub roll: Option<bool>,
 }
 
 fn default_page_size() -> String { "A4".to_string() }
 fn default_orientation() -> String { "portrait".to_string() }
 fn default_margin() -> f32 { 15.0 }
+
+impl PageConfigAst {
+    /// Determina si el documento debe generarse en modo rollo continuo térmico (altura adaptada al contenido).
+    pub fn is_roll(&self) -> bool {
+        if let Some(r) = self.roll {
+            return r;
+        }
+        if let Some(ah) = self.auto_height {
+            return ah;
+        }
+        // Si no se especificó altura fija y el tamaño configurado es de tipo rollo/ticket:
+        if self.height.is_none() && crate::core::PageSize::parse_custom_dimensions(&self.size).is_none() {
+            let ps = crate::core::PageSize::from_str(&self.size);
+            return ps.is_roll();
+        }
+        false
+    }
+}
 
 impl Default for PageConfigAst {
     fn default() -> Self {
@@ -31,6 +57,10 @@ impl Default for PageConfigAst {
             margin_left: None,
             margin_right: None,
             watermark: None,
+            width: None,
+            height: None,
+            auto_height: None,
+            roll: None,
         }
     }
 }
@@ -62,6 +92,8 @@ pub enum ComponentAst {
         color: Option<String>,
         #[serde(default = "default_divider_margin")]
         margin: f32,
+        #[serde(default)]
+        style: Option<String>,
     },
     #[serde(rename = "column")]
     Column {
@@ -126,6 +158,8 @@ pub enum ComponentAst {
         size: f32,
         fill_color: Option<String>,
         back_color: Option<String>,
+        #[serde(default)]
+        alignment: Option<String>,
     },
     #[serde(rename = "barcode")]
     Barcode {
@@ -138,6 +172,8 @@ pub enum ComponentAst {
         height: f32,
         #[serde(default = "default_true")]
         include_text: bool,
+        #[serde(default)]
+        alignment: Option<String>,
     },
     #[serde(rename = "page_number")]
     PageNumber {

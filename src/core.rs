@@ -163,9 +163,16 @@ pub enum PageSize {
     Legal,
     A3,
     A5,
+    Roll80,
+    Roll58,
+    Roll57,
 }
 
 impl PageSize {
+    pub const ROLL_80_WIDTH: f32 = 226.77; // 80mm en puntos (80 * 72 / 25.4)
+    pub const ROLL_58_WIDTH: f32 = 164.41; // 58mm en puntos (58 * 72 / 25.4)
+    pub const ROLL_57_WIDTH: f32 = 161.57; // 57mm en puntos (57 * 72 / 25.4)
+
     pub fn dimensions(&self, orientation: &str) -> (f32, f32) {
         let (mut w, mut h) = match self {
             PageSize::A4 => (595.28, 841.89),
@@ -173,6 +180,9 @@ impl PageSize {
             PageSize::Legal => (612.0, 1008.0),
             PageSize::A3 => (841.89, 1190.55),
             PageSize::A5 => (419.53, 595.28),
+            PageSize::Roll80 => (Self::ROLL_80_WIDTH, 841.89),
+            PageSize::Roll58 => (Self::ROLL_58_WIDTH, 841.89),
+            PageSize::Roll57 => (Self::ROLL_57_WIDTH, 841.89),
         };
         if orientation.eq_ignore_ascii_case("landscape") {
             std::mem::swap(&mut w, &mut h);
@@ -180,13 +190,69 @@ impl PageSize {
         (w, h)
     }
 
+    /// Indica si este tamaño corresponde a un formato de rollo continuo térmico (POS).
+    pub fn is_roll(&self) -> bool {
+        matches!(self, PageSize::Roll80 | PageSize::Roll58 | PageSize::Roll57)
+    }
+
     pub fn from_str(s: &str) -> Self {
-        match s.to_uppercase().as_str() {
+        let norm = s.trim().to_uppercase().replace(['_', '-'], "");
+        match norm.as_str() {
             "LETTER" => PageSize::Letter,
             "LEGAL" => PageSize::Legal,
             "A3" => PageSize::A3,
             "A5" => PageSize::A5,
+            "ROLL80" | "80MM" | "POS80" | "TICKET80" | "RECEIPT80" | "THERMAL80" | "TICKET" | "RECEIPT" | "POS" => {
+                PageSize::Roll80
+            }
+            "ROLL58" | "58MM" | "POS58" | "TICKET58" | "RECEIPT58" | "THERMAL58" => {
+                PageSize::Roll58
+            }
+            "ROLL57" | "57MM" | "POS57" | "TICKET57" | "RECEIPT57" | "THERMAL57" => {
+                PageSize::Roll57
+            }
             _ => PageSize::A4,
         }
+    }
+
+    /// Parsea dimensiones personalizadas desde una cadena (ej. "80x200mm", "80mm x 150mm", "226.77x400").
+    /// Retorna `Some((width_pt, height_pt))` si la cadena tiene formato `ANCHO x ALTO`.
+    pub fn parse_custom_dimensions(s: &str) -> Option<(f32, f32)> {
+        let s = s.trim();
+        let parts: Vec<&str> = if s.contains('x') || s.contains('X') {
+            s.split(['x', 'X']).collect()
+        } else if s.contains(',') {
+            s.split(',').collect()
+        } else {
+            return None;
+        };
+
+        if parts.len() == 2 {
+            let w = parse_length_unit_to_pt(parts[0])?;
+            let h = parse_length_unit_to_pt(parts[1])?;
+            Some((w, h))
+        } else {
+            None
+        }
+    }
+}
+
+/// Convierte una cadena de longitud con unidad (mm, cm, in, pt) a puntos tipográficos.
+pub fn parse_length_unit_to_pt(s: &str) -> Option<f32> {
+    let s = s.trim().to_lowercase();
+    if s.ends_with("mm") {
+        let v = s.trim_end_matches("mm").trim().parse::<f32>().ok()?;
+        Some(v * 72.0 / 25.4)
+    } else if s.ends_with("cm") {
+        let v = s.trim_end_matches("cm").trim().parse::<f32>().ok()?;
+        Some(v * 720.0 / 25.4)
+    } else if s.ends_with("in") {
+        let v = s.trim_end_matches("in").trim().parse::<f32>().ok()?;
+        Some(v * 72.0)
+    } else if s.ends_with("pt") {
+        let v = s.trim_end_matches("pt").trim().parse::<f32>().ok()?;
+        Some(v)
+    } else {
+        s.parse::<f32>().ok()
     }
 }

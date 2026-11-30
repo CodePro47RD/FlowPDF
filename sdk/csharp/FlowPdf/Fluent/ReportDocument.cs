@@ -191,6 +191,13 @@ namespace FlowPdf.Fluent
         public PageSettingsBuilder Legal() => Size("Legal");
         public PageSettingsBuilder A3() => Size("A3");
         public PageSettingsBuilder A5() => Size("A5");
+        public PageSettingsBuilder Roll80mm(double margin = 10.0) { Size("80mm"); Margin(margin); _settings.Roll = true; return this; }
+        public PageSettingsBuilder Roll58mm(double margin = 8.0) { Size("58mm"); Margin(margin); _settings.Roll = true; return this; }
+        public PageSettingsBuilder ThermalPos(string size = "80mm", double margin = 10.0) { Size(size); Margin(margin); _settings.Roll = true; return this; }
+        public PageSettingsBuilder AutoHeight(bool enabled = true) { _settings.AutoHeight = enabled; return this; }
+        public PageSettingsBuilder Roll(bool enabled = true) { _settings.Roll = enabled; return this; }
+        public PageSettingsBuilder Width(double width) { _settings.Width = width; return this; }
+        public PageSettingsBuilder Height(double height) { _settings.Height = height; return this; }
 
         public PageSettingsBuilder Orientation(string orientation)
         {
