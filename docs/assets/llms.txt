@@ -1,0 +1,2710 @@
+# FlowPDF — Especificación Técnica Exhaustiva (LLM Reference Manual)
+
+> **FlowPDF**: Motor universal de composición y renderizado de documentos y PDFs en microsegundos, impulsado por **Rust Core**.
+> Renderizado in-process de ultra-alta velocidad, composición matemática declarativa, soporte nativo Unicode/WinAnsi y SDKs oficiales para C#, TypeScript/JavaScript, Java, PHP, Python y Rust.
+> Librería dominicana 🇩🇴 de código abierto para la generación de reportes, desarrollada en República Dominicana.
+> Formato optimizado para LLMs, Agentes Autónomos y Asistentes de Código (Cursor, Claude Code, GitHub Copilot, ChatGPT, Gemini).
+
+---
+
+## 📑 Índice de Contenidos
+0. [Novedades de FlowPDF 1.0](#-novedades-de-flowpdf-10)
+1. [Visión General y Propuesta de Valor](#1-visión-general-y-propuesta-de-valor)
+2. [Arquitectura del Motor y Modelo Matemático de Composición](#2-arquitectura-del-motor-y-modelo-matemático-de-composición)
+3. [Catálogo Exhaustivo de Componentes con Ejemplos en los 6 Lenguajes](#3-catálogo-exhaustivo-de-componentes-con-ejemplos-en-los-6-lenguajes)
+   - [3.1 Text (Texto y Tipografía)](#31-text-texto-y-tipografía)
+   - [3.2 Container (Modelo de Cajas, Bordes y Fondos)](#32-container-modelo-de-cajas-bordes-y-fondos)
+   - [3.3 Column (Distribución Vertical y Espaciado)](#33-column-distribución-vertical-y-espaciado)
+   - [3.4 Row (Distribución Horizontal y Grid Proporcional)](#34-row-distribución-horizontal-y-grid-proporcional)
+   - [3.5 Table (Tablas Corporativas, Repetición de Cabeceras y Zebra Striping)](#35-table-tablas-corporativas-repetición-de-cabeceras-y-zebra-striping)
+   - [3.6 QRCode (Códigos QR Vectoriales In-Process)](#36-qrcode-códigos-qr-vectoriales-in-process)
+   - [3.7 Barcode (Códigos de Barras 1D Code128 / EAN13)](#37-barcode-códigos-de-barras-1d-code128--ean13)
+   - [3.8 Spacer (Espaciador Vertical)](#38-spacer-espaciador-vertical)
+   - [3.9 Divider (Línea Separadora Horizontal)](#39-divider-línea-separadora-horizontal)
+   - [3.10 PageNumber (Numeración de Páginas y Paginado Dinámico)](#310-pagenumber-numeración-de-páginas-y-paginado-dinámico)
+   - [3.11 Image (Imágenes Embebidas y Ajuste)](#311-image-imágenes-embebidas-y-ajuste)
+   - [3.12 Sistema Integral de Alineación (Horizontal y Vertical)](#312-sistema-integral-de-alineación-horizontal-y-vertical)
+   - [3.13 Chart (Gráficos Estadísticos Vectoriales: Barras, Líneas, Pastel, Dona)](#313-chart-gráficos-estadísticos-vectoriales-nativos)
+   - [3.14 Custom Fonts (Fuentes TrueType / OpenType .ttf Personalizadas)](#314-custom-fonts-fuentes-truetype--opentype-ttf-personalizadas)
+   - [3.15 Watermark (Marcas de Agua en Texto Flotante)](#315-watermark-marcas-de-agua-en-texto-flotante)
+   - [3.16 Impresoras Térmicas POS y Rollos Continuos (80mm y 58mm)](#316-impresoras-térmicas-pos-y-rollos-continuos-80mm-y-58mm)
+   - [3.17 Sistema Avanzado de Generación de Excel (XLSX) con Paridad ExcelJS](#317-sistema-avanzado-de-generación-de-excel-xlsx-con-paridad-exceljs)
+4. [Especificación Formal del AST JSON (Esquema v2.1)](#4-especificación-formal-del-ast-json-esquema-v20)
+5. [Sistema de Plantillas y Formateadores Seguros](#5-sistema-de-plantillas-y-formateadores-seguros)
+6. [Catálogo de 10 Reportes Empresariales de Producción](#6-catálogo-de-10-reportes-empresariales-de-producción)
+7. [Especificación de la Interfaz C ABI / FFI y Gestión de Memoria](#7-especificación-de-la-interfaz-c-abi--ffi-y-gestión-de-memoria)
+8. [Motor Nativo de Extracción y Parsing de PDFs (Texto y Metadatos)](#8-motor-nativo-de-extracción-y-parsing-de-pdfs-texto-y-metadatos)
+9. [Motor WebAssembly (Wasm) de Ejecución en Navegador (Client-Side Rendering)](#9-motor-webassembly-wasm-de-ejecución-en-navegador-client-side-rendering)
+10. [Implementación Completa de Casos de Producción por Lenguaje](#10-implementación-completa-de-casos-de-producción-por-lenguaje)
+   - [10.1 C# (.NET 8, 9, 10)](#101-c-net-8-9-10)
+   - [10.2 TypeScript / JavaScript (Node.js & Bun)](#102-typescript--javascript-nodejs--bun)
+   - [10.3 Java (Java 11+)](#103-java-java-11)
+   - [10.4 PHP (PHP 8+)](#104-php-php-80)
+   - [10.5 Python (Python 3.9+)](#105-python-python-39)
+   - [10.6 Rust Puro](#106-rust-puro)
+11. [Guía de Compilación, Despliegue y Empaquetado](#11-guía-de-compilación-despliegue-y-empaquetado)
+12. [Matriz de Resolución de Problemas (Troubleshooting)](#12-matriz-de-resolución-de-problemas-troubleshooting)
+
+---
+
+## 🆕 Novedades de FlowPDF 1.0
+
+FlowPDF 1.0 es la primera versión pública. Es una librería dominicana 🇩🇴 de código abierto (antes desarrollada internamente como *ReportForge*).
+
+- **Instalación desde los registros oficiales**: `dotnet add package FlowPDF`, `npm install flowpdf`, `pip install flowpdf`, `composer require codepro47rd/flowpdf`, Maven `io.github.codepro47rd:flowpdf`, `cargo add flowpdf`.
+- **Paginación robusta**: el contenido largo y los contenedores más altos que una página se reparten entre páginas conservando el pie; las tablas repiten la cabecera y su título nunca queda huérfano al final de una página.
+- **Tablas**: texto de celda en varias líneas, columnas `auto` (ancho según su contenido), `font_size`, `padding_x`/`padding_y`, colores (`header_color`, `text_color`, `zebra_color`) y **agrupación de filas** con `group_by` (ver [3.5](#35-table-tablas-corporativas-repetición-de-cabeceras-y-zebra-striping)).
+- **Imágenes**: JPEG y PNG con transparencia, desde *data URI*, base64 o ruta de archivo (ver [3.11](#311-image-imágenes-embebidas-y-ajuste)).
+- **Métricas tipográficas reales**: anchos AFM de Helvetica / Helvetica-Bold para medir texto, alinear a la derecha y calcular columnas `auto` sin aproximaciones.
+- **Impresoras Térmicas POS (Tickets y Recibos)**: Soporte nativo para rollos continuos de 80mm (`Roll80`, 226.77 pt), 58mm (`Roll58`, 164.41 pt), 57mm (`Roll57`, 161.57 pt) y dimensiones personalizadas (ej. `"80x150mm"`). Modo **altura automática continua** (`auto_height: true` / `roll: true`) que calcula matemáticamente el corte exacto del papel sin desperdiciar rollo térmico. Separadores discontinuos/punteados (`style: "dashed"`, `style: "dotted"`), centrado horizontal de códigos QR y códigos de barras (`alignment: "center"`).
+
+> **Disponibilidad por SDK**: las novedades tienen métodos en la API fluida de **los 5 SDKs** (C#, TypeScript, Java, PHP y Python) y también se pueden usar enviando el AST JSON a `renderPdf`.
+
+---
+
+## 1. Visión General y Propuesta de Valor
+
+FlowPDF sustituye los stacks tradicionales de generación de reportes (que ejecutan navegadores headless como Chromium/Puppeteer o servidores web pesados) por una **biblioteca nativa compartida in-process** escrita en **Rust puro**.
+
+### Comparativa de Rendimiento
+- **Velocidad de Render**: 15 ms – 35 ms por página (vs 2,500 – 4,500 ms en Chromium; vs 850 – 1,800 ms en WeasyPrint).
+- **Consumo de Memoria RAM**: 14 MB – 24 MB por proceso (vs 350 MB – 650 MB por worker en Chrome).
+- **Consumo de CPU**: Mínimo, ejecución vectorial compilada con aceleración de instrucciones nativas.
+- **Salto de Páginas en Tablas**: Medición exacta fila por fila; nunca corta una línea de texto a la mitad.
+- **Repetición de Cabeceras**: Soporte nativo (`repeat_header: true`), repite los encabezados de tabla en cada página nueva.
+- **Tipografía y Acentos**: Codificación WinAnsi CP1252 hexadecimal (ISO 32000-1) con soporte pleno para acentos en español y símbolos monetarios (`á, é, í, ó, ú, ñ, Ñ, ¿, ¡, €`).
+- **Modo de Ejecución**: In-process en la misma memoria RAM de la aplicación mediante enlaces binarios FFI (`flowpdf.dll` en Windows, `libflowpdf.so` en Linux, `libflowpdf.dylib` en macOS).
+
+---
+
+## 2. Arquitectura del Motor y Modelo Matemático de Composición
+
+### 2.1 Coordenadas Top-Down y Unidad de Medida
+- **Unidad tipográfica base**: Puntos tipográficos (Point), donde `72 points = 1 pulgada = 25.4 mm`.
+- **Dimensiones estándar**:
+  - `A4`: 595.28 × 841.89 pt (210 × 297 mm)
+  - `Letter`: 612.0 × 792.0 pt (8.5 × 11 pulgadas)
+  - `Legal`: 612.0 × 1008.0 pt (8.5 × 14 pulgadas)
+  - `Roll80` / `80mm` / `POS-80`: 226.77 pt (~80 mm de ancho), rollo continuo con altura automática o fija.
+  - `Roll58` / `58mm` / `POS-58`: 164.41 pt (~58 mm de ancho), rollo continuo con altura automática o fija.
+  - `Roll57` / `57mm`: 161.57 pt (~57 mm de ancho).
+  - Dimensiones personalizadas por texto: `"80x150mm"`, `"58x100mm"`, `"3x8in"`, `"226x600pt"`.
+  - Dimensiones explícitas: `width` y `height` en puntos tipográficos, milímetros o pulgadas.
+- **Modo Rollo Continuo y Auto-Height (`auto_height: true` / `roll: true`)**:
+  En impresoras térmicas de tickets y puntos de venta (POS), una altura fija convencional de página A4 provocaría que la impresora avance y corte más de 20 pulgadas de papel en blanco. Al activar `auto_height: true` o `roll: true` (o al usar tamaños `Roll80`/`Roll58`), el paginador de FlowPDF mide en una sola pasada el flujo completo de elementos sin límite artificial de corte, posiciona el pie inmediatamente debajo del último elemento y define el `MediaBox` de la página a la altura exacta: `altura = footer_y + footer_h + margin_bottom`. De esta forma, el cortador automático de la impresora POS ejecuta el corte justo al finalizar el ticket sin desperdiciar papel.
+- **Normalización de coordenadas**: El motor convierte el sistema nativo de PDF (origen en esquina inferior izquierda) a un sistema UI moderno **Top-Down** (origen `(0, 0)` en la esquina superior izquierda).
+
+### 2.2 El Modelo de Restricciones `BoxConstraints`
+Cada componente recibe un `BoxConstraints` de su padre y calcula su tamaño resultante:
+```rust
+pub struct BoxConstraints {
+    pub min_width: f32,
+    pub max_width: f32,
+    pub min_height: f32,
+    pub max_height: f32,
+}
+```
+Reglas de resolución:
+1. `Tight`: Ancho o alto forzado (`min == max`).
+2. `Loose`: Ancho o alto flexible (`min == 0`, `max == contenedor`).
+3. `Unbounded`: Permite al componente crecer según su contenido.
+
+### 2.3 Algoritmo de Medición y Paginación en Dos Pasadas
+1. **Fase 1 (Measure Pass)**: Cada componente calcula sus dimensiones ideales (`Size { width, height }`) recursivamente sin emitir bytes PDF. En tablas, calcula el alto de cada celda y determina en qué fila se agota el presupuesto vertical restante de la página (`remaining_page_height`).
+2. **Fase 2 (Layout & Draw Pass)**: Se emiten los comandos vectoriales en los streams de contenido de cada página de lopdf (`BT`, `ET`, `Tf`, `Tj`, `re`, `f`, `m`, `l`, `S`).
+
+**Reglas de paginación:**
+- Un contenedor o columna más alto que el espacio restante se reparte entre páginas; el `footer` se conserva en todas.
+- Las tablas repiten la cabecera en cada página (`repeat_header`, activo por defecto) y nunca dejan su título solo al final de una página.
+- El texto de las celdas se parte en varias líneas según el ancho de la columna; las filas no se cortan a la mitad.
+- Los anchos de texto se miden con las métricas AFM reales de Helvetica y Helvetica-Bold.
+
+---
+
+## 3. Catálogo Exhaustivo de Componentes con Ejemplos en los 6 Lenguajes
+
+A continuación se detalla cada componente del catálogo de FlowPDF, sus propiedades admitidas y su invocación idéntica en los 6 entornos compatibles: **C# (.NET)**, **TypeScript / JavaScript (Node.js & Bun)**, **Java**, **PHP**, **Python** y **Rust / AST JSON**.
+
+---
+
+### 3.1 Text (Texto y Tipografía)
+Renderiza cadenas de texto con ajuste automático de línea, compatibilidad total con acentos en español (WinAnsi CP1252) y estilización tipográfica.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `value` | `value` | `string` | *(Requerido)* | Contenido del texto o plantilla `{{ var }}`. |
+| `style` | `style` | `string` | `"body"` | Estilo predeterminado: `"h1"`, `"h2"`, `"h3"`, `"body"`, `"caption"`. |
+| `fontSize` | `font_size` | `float` | Según estilo | Tamaño del texto en puntos tipográficos. |
+| `color` | `color` | `string` | `"#000000"` | Color hexadecimal (ej. `"#0066FF"`). |
+| `bold` | `bold` | `bool` | `false` | Activa variante en negrita de la fuente. |
+| `italic` | `italic` | `bool` | `false` | Activa variante cursiva de la fuente. |
+| `underline` | `underline` | `bool` | `false` | Traza una línea inferior de subrayado. |
+| `alignment` | `alignment` | `string` | `"left"` | Alineación: `"left"`, `"center"`, `"right"`, `"justify"`. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET 8/9/10)
+c.Text("Factura Comercial #9842", t => t
+    .H2()
+    .Color("#0066FF")
+    .AlignCenter()
+    .Bold()
+    .Underline());
+```
+
+```typescript
+// TypeScript / JavaScript (Node.js & Bun)
+c.text("Factura Comercial #9842", t => t
+    .h2()
+    .color("#0066FF")
+    .alignCenter()
+    .bold()
+    .underline());
+```
+
+```java
+// Java (Java 11+)
+c.text("Factura Comercial #9842", t -> t
+    .style("h2")
+    .color("#0066FF")
+    .alignCenter()
+    .bold(true)
+    .underline(true));
+```
+
+```php
+// PHP (PHP 8.0+)
+$c->text("Factura Comercial #9842", fn($t) => $t
+    ->h2()
+    ->color("#0066FF")
+    ->alignCenter()
+    ->bold(true)
+    ->underline(true));
+```
+
+```python
+# Python (Python 3.9+)
+c.text("Factura Comercial #9842", lambda t: t
+    .h2()
+    .color("#0066FF")
+    .center()
+    .bold()
+    .underline())
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "text",
+  "value": "Factura Comercial #9842",
+  "style": "h2",
+  "color": "#0066FF",
+  "alignment": "center",
+  "bold": true,
+  "underline": true
+}
+```
+
+---
+
+### 3.2 Container (Modelo de Cajas, Bordes y Fondos)
+Envuelve un componente hijo aplicando paddings, márgenes, fondos de color plano, bordes perimetrales y radios de curvatura.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `child` | `child` | `Component` | `null` | Componente anidado interior. |
+| `padding` | `padding` | `float` | `0.0` | Espaciado interior en puntos. |
+| `margin` | `margin` | `float` | `0.0` | Espaciado exterior en puntos. |
+| `background` | `background` | `string` | `null` | Color de fondo en hex (ej. `"#EFF6FF"`). |
+| `borderColor` | `border_color` | `string` | `null` | Color del trazo del borde. |
+| `borderWidth` | `border_width` | `float` | `0.0` | Grosor del borde en puntos. |
+| `borderRadius` | `border_radius` | `float` | `0.0` | Radio de redondeo de esquinas. |
+| `width` / `height` | `width` / `height` | `float` | `null` | Restricción rígida de dimensiones. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Container(cont => cont
+    .Background("#EFF6FF")
+    .BorderColor("#3B82F6")
+    .BorderWidth(1.0)
+    .BorderRadius(6.0)
+    .Padding(14.0)
+    .Child(ch => ch.Text("Aviso: Comprobante válido para crédito fiscal.", t => t.Color("#1E40AF").Bold())));
+```
+
+```typescript
+// TypeScript
+c.container(cont => cont
+    .background("#EFF6FF")
+    .border("#3B82F6", 1.0)
+    .borderRadius(6.0)
+    .padding(14.0)
+    .child(ch => ch.text("Aviso: Comprobante válido para crédito fiscal.", t => t.color("#1E40AF").bold())));
+```
+
+```java
+// Java
+c.container(cont -> cont
+    .background("#EFF6FF")
+    .border("#3B82F6", 1.0)
+    .padding(14.0)
+    .child(ch -> ch.text("Aviso: Comprobante válido para crédito fiscal.", t -> t.color("#1E40AF").bold(true))));
+```
+
+```php
+// PHP
+$c->container(function($cont) {
+    $cont->background("#EFF6FF")
+         ->border("#3B82F6", 1.0)
+         ->padding(14.0)
+         ->child(fn($ch) => $ch->text("Aviso: Comprobante válido para crédito fiscal.", fn($t) => $t->color("#1E40AF")->bold(true)));
+});
+```
+
+```python
+# Python
+c.container(lambda cont: cont
+    .background("#EFF6FF")
+    .border("#3B82F6", width=1.0, radius=6.0)
+    .padding(14.0)
+    .child(lambda ch: ch.text("Aviso: Comprobante válido para crédito fiscal.", lambda t: t.color("#1E40AF").bold())))
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "container",
+  "background": "#EFF6FF",
+  "border_color": "#3B82F6",
+  "border_width": 1.0,
+  "border_radius": 6.0,
+  "padding": 14.0,
+  "child": {
+    "type": "text",
+    "value": "Aviso: Comprobante válido para crédito fiscal.",
+    "color": "#1E40AF",
+    "bold": true
+  }
+}
+```
+
+---
+
+### 3.3 Column (Distribución Vertical y Espaciado)
+Apila una secuencia de componentes de arriba hacia abajo con espaciado vertical configurable entre cada elemento.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `items` | `items` | `Component[]`| `[]` | Lista secuencial de componentes verticales. |
+| `spacing` | `spacing` | `float` | `0.0` | Espacio en puntos entre elementos contiguos. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Column(col => {
+    col.Spacing(8.0);
+    col.Text("Datos de Facturación:", t => t.Bold().FontSize(11));
+    col.Text("RNC: 101-00000-1", t => t.FontSize(10).Color("#64748B"));
+    col.Text("Dirección: Av. Winston Churchill #109", t => t.FontSize(10));
+});
+```
+
+```typescript
+// TypeScript
+c.column(col => {
+    col.spacing(8.0);
+    col.text("Datos de Facturación:", t => t.bold().fontSize(11));
+    col.text("RNC: 101-00000-1", t => t.fontSize(10).color("#64748B"));
+    col.text("Dirección: Av. Winston Churchill #109", t => t.fontSize(10));
+});
+```
+
+```java
+// Java
+c.column(col -> {
+    col.text("Datos de Facturación:", t -> t.bold(true).fontSize(11.0f));
+    col.text("RNC: 101-00000-1", t -> t.fontSize(10.0f).color("#64748B"));
+    col.text("Dirección: Av. Winston Churchill #109", t -> t.fontSize(10.0f));
+}, 8.0);
+```
+
+```php
+// PHP
+$c->column(function($col) {
+    $col->text("Datos de Facturación:", fn($t) => $t->bold(true)->fontSize(11));
+    $col->text("RNC: 101-00000-1", fn($t) => $t->fontSize(10)->color("#64748B"));
+    $col->text("Dirección: Av. Winston Churchill #109", fn($t) => $t->fontSize(10));
+}, 8.0);
+```
+
+```python
+# Python
+c.column(lambda col: (
+    col.text("Datos de Facturación:", lambda t: t.bold().font_size(11))
+       .spacer(8.0)
+       .text("RNC: 101-00000-1", lambda t: t.font_size(10).color("#64748B"))
+       .spacer(8.0)
+       .text("Dirección: Av. Winston Churchill #109", lambda t: t.font_size(10))
+), spacing=8.0)
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "column",
+  "spacing": 8.0,
+  "items": [
+    { "type": "text", "value": "Datos de Facturación:", "bold": true, "font_size": 11.0 },
+    { "type": "text", "value": "RNC: 101-00000-1", "font_size": 10.0, "color": "#64748B" },
+    { "type": "text", "value": "Dirección: Av. Winston Churchill #109", "font_size": 10.0 }
+  ]
+}
+```
+
+---
+
+### 3.4 Row (Distribución Horizontal y Grid Proporcional)
+Distribuye componentes horizontalmente lado a lado. Admite anchos fijos en puntos (`ConstantItem` / `width`) y factores de expansión flexible (`RelativeItem` / `flex`).
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `items` | `items` | `RowItem[]` | `[]` | Colección de elementos horizontales. |
+| `spacing` | `spacing` | `float` | `0.0` | Espacio en puntos entre columnas contiguas. |
+| `verticalAlignment` | `vertical_alignment` | `string` | `"top"` | Alineación vertical: `"top"`, `"center"`, `"bottom"`. |
+
+#### Propiedades de cada `RowItem`
+- `width`: Ancho fijo en puntos (ej. `120.0`).
+- `flex`: Factor proporcional del ancho restante disponible (ej. `1.0`, `2.0`).
+- `item`: Componente que reside dentro de esa celda horizontal.
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Row(r => {
+    r.Spacing(12.0);
+    r.VerticalAlignment("center");
+    r.ConstantItem(120.0, left => left.Qr("https://dgii.gov.do/consulta", size: 80.0));
+    r.RelativeItem(2.0, center => center.Column(col => {
+        col.Text("Comprobante Fiscal Electrónico", t => t.Bold().Color("#0066FF"));
+        col.Text("Firma digital SHA-256 válida", t => t.FontSize(9).Color("#64748B"));
+    }));
+    r.RelativeItem(1.0, right => right.Text("$ 2,006.00", t => t.H2().AlignRight().Color("#059669")));
+});
+```
+
+```typescript
+// TypeScript
+c.row(r => {
+    r.spacing(12.0);
+    r.verticalAlignment("middle");
+    r.constantItem(120.0, left => left.qr("https://dgii.gov.do/consulta", 80.0));
+    r.relativeItem(2.0, center => center.column(col => {
+        col.text("Comprobante Fiscal Electrónico", t => t.bold().color("#0066FF"));
+        col.text("Firma digital SHA-256 válida", t => t.fontSize(9).color("#64748B"));
+    }));
+    r.relativeItem(1.0, right => right.text("$ 2,006.00", t => t.h2().alignRight().color("#059669")));
+});
+```
+
+```java
+// Java
+c.row(r -> {
+    r.constantItem(120.0, left -> left.qr("https://dgii.gov.do/consulta", 80.0));
+    r.relativeItem(2.0, center -> center.column(col -> {
+        col.text("Comprobante Fiscal Electrónico", t -> t.bold(true).color("#0066FF"));
+        col.text("Firma digital SHA-256 válida", t -> t.fontSize(9.0f).color("#64748B"));
+    }));
+    r.relativeItem(1.0, right -> right.text("$ 2,006.00", t -> t.fontSize(18.0f).bold(true).alignRight().color("#059669")));
+}, 12.0);
+```
+
+```php
+// PHP
+$c->row(function($r) {
+    $r->constantItem(120.0, fn($left) => $left->qr("https://dgii.gov.do/consulta", 80.0));
+    $r->relativeItem(2.0, function($center) {
+        $center->column(function($col) {
+            $col->text("Comprobante Fiscal Electrónico", fn($t) => $t->bold(true)->color("#0066FF"));
+            $col->text("Firma digital SHA-256 válida", fn($t) => $t->fontSize(9)->color("#64748B"));
+        });
+    });
+    $r->relativeItem(1.0, fn($right) => $right->text("$ 2,006.00", fn($t) => $t->fontSize(18)->bold(true)->alignRight()->color("#059669")));
+}, 12.0);
+```
+
+```python
+# Python
+c.row(lambda r: (
+    r.item(lambda left: left.qr("https://dgii.gov.do/consulta", size=80.0), width=120.0)
+     .column(lambda col: (
+         col.text("Comprobante Fiscal Electrónico", lambda t: t.bold().color("#0066FF"))
+            .text("Firma digital SHA-256 válida", lambda t: t.font_size(9).color("#64748B"))
+     ), flex=2.0)
+     .item(lambda right: right.text("$ 2,006.00", lambda t: t.h2().right().color("#059669")), flex=1.0)
+), spacing=12.0)
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "row",
+  "spacing": 12.0,
+  "vertical_alignment": "center",
+  "items": [
+    {
+      "width": 120.0,
+      "item": { "type": "qr", "value": "https://dgii.gov.do/consulta", "size": 80.0 }
+    },
+    {
+      "flex": 2.0,
+      "item": {
+        "type": "column",
+        "items": [
+          { "type": "text", "value": "Comprobante Fiscal Electrónico", "bold": true, "color": "#0066FF" },
+          { "type": "text", "value": "Firma digital SHA-256 válida", "font_size": 9.0, "color": "#64748B" }
+        ]
+      }
+    },
+    {
+      "flex": 1.0,
+      "item": { "type": "text", "value": "$ 2,006.00", "style": "h2", "alignment": "right", "color": "#059669" }
+    }
+  ]
+}
+```
+
+---
+
+### 3.5 Table (Tablas Corporativas, Repetición de Cabeceras y Zebra Striping)
+Componente de alto desempeño diseñado para facturas, listados de inventario y estados bancarios con paginado matemático que nunca fragmenta texto a la mitad.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `columns` | `columns` | `TableColumn[]` | *(Requerido)* | Definiciones de cada columna. |
+| `data` | `data` | `Object[]` | `[]` | Colección de registros a renderizar. |
+| `source` | `source` | `string` | `null` | Nombre de la colección en los datos de la plantilla (alternativa a `data`). |
+| `repeatHeader` | `repeat_header` | `bool` | `true` | Repite automáticamente la cabecera en cada nueva página. |
+| `zebra` | `zebra` | `bool` | `true` | Alterna el fondo de las filas pares. |
+| `zebraColor` | `zebra_color` | `string` | `"#F5F7FA"` | **Nuevo.** Fondo de las filas alternas. |
+| `headerBackground` | `header_background`| `string` | `"#1F3B8A"` | Color de fondo de la cabecera. |
+| `headerColor` | `header_color` | `string` | `"#FFFFFF"` | **Nuevo.** Color del texto de la cabecera. |
+| `textColor` | `text_color` | `string` | `"#262626"` | **Nuevo.** Color del texto de las celdas. |
+| `fontSize` | `font_size` | `float` | `9` | **Nuevo.** Tamaño de letra de las celdas (pt). |
+| `paddingX` / `paddingY` | `padding_x` / `padding_y` | `float` | `8` / `5.5` | **Nuevo.** Relleno horizontal y vertical de cada celda (pt). |
+| `groupBy` | `group_by` | `string` | `null` | **Nuevo.** Campo que agrupa las filas: cada vez que cambia su valor se intercala una fila de título a todo el ancho. Las filas deben venir **ordenadas** por ese campo. |
+| `groupBackground` | `group_background` | `string` | `"#F0F5FA"` | **Nuevo.** Fondo de la fila de grupo. |
+| `groupColor` | `group_color` | `string` | `"#1F3B8A"` | **Nuevo.** Color del texto de la fila de grupo. |
+| `borderColor` | `border_color` | `string` | `null` (sin borde) | Color de la cuadrícula; si no se indica, la tabla no dibuja bordes. |
+| `borderWidth` | `border_width` | `float` | `0.5` | Grosor de las líneas de la cuadrícula (si hay `border_color`). |
+
+#### Definición de Columnas (`TableColumn`)
+- `title`: Texto del encabezado.
+- `field`: Identificador de clave en el objeto de datos.
+- `width`: Ancho fijo en puntos (opcional).
+- `flex`: Proporción del ancho flexible restante (opcional).
+- `align`: Alineación del texto (`"left"`, `"center"`, `"right"`).
+- `format`: Formateador del valor (ver [sección 5](#5-sistema-de-plantillas-y-formateadores-seguros)).
+- `auto` **(nuevo)**: `true` para que el ancho sea el del texto más ancho de la columna (cabecera incluida) más el relleno, medido con métricas reales de Helvetica. Su texto no se parte; las columnas `flex` toman el espacio restante. Ideal para montos, fechas y códigos.
+
+#### Agrupación de filas y estilo (nuevo en 1.0)
+
+```json
+// AST / JSON (funciona en todos los SDKs con renderPdf)
+{
+  "type": "table",
+  "group_by": "categoria",
+  "group_background": "#E8F0FE",
+  "font_size": 8.5,
+  "padding_x": 6, "padding_y": 4,
+  "zebra_color": "#F8FAFC",
+  "border_color": "#CBD5E1",
+  "columns": [
+    { "title": "Código", "field": "sku", "auto": true },
+    { "title": "Descripción", "field": "descripcion", "flex": 1 },
+    { "title": "Monto", "field": "monto", "auto": true, "align": "right", "format": "currency" }
+  ],
+  "data": [
+    { "categoria": "Servidores", "sku": "SRV-01", "descripcion": "Servidor 32GB RAM", "monto": 3850.00 },
+    { "categoria": "Servidores", "sku": "SRV-02", "descripcion": "Servidor 64GB RAM", "monto": 5200.00 },
+    { "categoria": "Redes", "sku": "SW-48P", "descripcion": "Switch 48 puertos PoE+", "monto": 1450.00 }
+  ]
+}
+```
+
+```csharp
+// C# (API fluida)
+.Table(t => t
+    .GroupBy("categoria", background: "#E8F0FE")
+    .FontSize(8.5).Padding(6, 4)
+    .ZebraColor("#F8FAFC")
+    .Columns(cols =>
+    {
+        cols.Column("sku", "Código").Auto();
+        cols.Column("descripcion", "Descripción").Flex(1);
+        cols.Add("monto", "Monto", c => c.Auto().Currency().AlignRight());
+    })
+    .Rows(items))
+```
+
+#### Equivalencias de la API fluida por lenguaje
+
+| AST JSON | C# | TypeScript | Java | PHP | Python |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `group_by` (+ `group_background`, `group_color`) | `GroupBy(f, bg, color)` | `groupBy(f, bg, color)` | `groupBy(f, bg, color)` | `groupBy(f, bg, color)` | `group_by(f, background=, color=)` |
+| `font_size` | `FontSize(n)` | `fontSize(n)` | `fontSize(n)` | `fontSize(n)` | `font_size(n)` |
+| `padding_x` / `padding_y` | `Padding(x, y)` | `padding(x, y)` | `padding(x, y)` | `padding(x, y)` | `padding(x, y)` |
+| `header_color` | `HeaderColor(c)` | `headerColor(c)` | `headerColor(c)` | `headerColor(c)` | `header_color(c)` |
+| `text_color` | `TextColor(c)` | `textColor(c)` | `textColor(c)` | `textColor(c)` | `text_color(c)` |
+| `zebra_color` | `ZebraColor(c)` | `zebraColor(c)` | `zebraColor(c)` | `zebraColor(c)` | `zebra_color(c)` |
+| columna `auto` | `.Auto()` | `{ auto: true }` | `.auto()` | `->auto()` | `.auto()` |
+| columna `format` | `.Currency()`, `.Number()`… | `{ format: 'currency' }` | `.currency()`, `.number()`… | `->currency()`, `->number()`… | `.currency()`, `.number()`… |
+
+```python
+# Python
+c.table(lambda t: t
+    .group_by("categoria", background="#E8F0FE")
+    .font_size(8.5).padding(6, 4).zebra_color("#F8FAFC")
+    .column("Código", "sku", lambda col: col.auto())
+    .column("Descripción", "descripcion", lambda col: col.flex(1))
+    .column("Monto", "monto", lambda col: col.auto().currency().right())
+    .data(items))
+```
+
+```typescript
+// TypeScript
+c.table(t => t
+    .groupBy('categoria', '#E8F0FE')
+    .fontSize(8.5).padding(6, 4).zebraColor('#F8FAFC')
+    .columns(cols => cols
+        .column('sku', 'Código', { auto: true })
+        .column('descripcion', 'Descripción', { flex: 1 })
+        .column('monto', 'Monto', { auto: true, format: 'currency', align: 'right' }))
+    .data(items));
+```
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Table(t => {
+    t.RepeatHeader(true);
+    t.Zebra(true);
+    t.HeaderBackground("#0066FF");
+    t.Border("#CBD5E1", 0.5);
+    t.Columns(cols => {
+        cols.Add("sku", "Código", col => col.Width(80));
+        cols.Add("desc", "Descripción del Ítem", col => col.Flex(1.0));
+        cols.Add("qty", "Cant.", col => col.Width(50).AlignCenter().Number());
+        cols.Add("price", "Precio Unit.", col => col.Width(90).AlignRight().Currency());
+        cols.Add("total", "Total", col => col.Width(90).AlignRight().Currency());
+    });
+    t.Rows(new[] {
+        new { sku = "SVR-01", desc = "Servidor Dedicado Rust", qty = "1", price = "$ 450.00", total = "$ 450.00" },
+        new { sku = "LIC-02", desc = "Licencia FlowPDF v2", qty = "1", price = "$ 999.00", total = "$ 999.00" }
+    });
+});
+```
+
+```typescript
+// TypeScript
+c.table(t => {
+    t.repeatHeader(true);
+    t.zebra(true);
+    t.headerBackground("#0066FF");
+    t.border("#CBD5E1", 0.5);
+    t.columns(cols => {
+        cols.column("sku", "Código", { width: 80 });
+        cols.column("desc", "Descripción del Ítem", { flex: 1.0 });
+        cols.column("qty", "Cant.", { width: 50, align: "center" });
+        cols.column("price", "Precio Unit.", { width: 90, align: "right" });
+        cols.column("total", "Total", { width: 90, align: "right" });
+    });
+    t.data([
+        { sku: "SVR-01", desc: "Servidor Dedicado Rust", qty: "1", price: "$ 450.00", total: "$ 450.00" },
+        { sku: "LIC-02", desc: "Licencia FlowPDF v2", qty: "1", price: "$ 999.00", total: "$ 999.00" }
+    ]);
+});
+```
+
+```java
+// Java
+c.table(t -> {
+    t.repeatHeader(true);
+    t.zebra(true);
+    t.headerBackground("#0066FF");
+    t.border("#CBD5E1", 0.5);
+    t.addColumn("sku", "Código", 80.0f);
+    t.addColumn("desc", "Descripción del Ítem", 220.0f);
+    t.addColumn("qty", "Cant.", 50.0f);
+    t.addColumn("price", "Precio Unit.", 90.0f);
+    t.addColumn("total", "Total", 90.0f);
+    t.addRow("SVR-01", "Servidor Dedicado Rust", "1", "$ 450.00", "$ 450.00");
+    t.addRow("LIC-02", "Licencia FlowPDF v2", "1", "$ 999.00", "$ 999.00");
+});
+```
+
+```php
+// PHP
+$c->table(function($t) {
+    $t->repeatHeader(true);
+    $t->zebra(true);
+    $t->headerBackground("#0066FF");
+    $t->border("#CBD5E1", 0.5);
+    $t->column("sku", "Código", 80.0);
+    $t->column("desc", "Descripción del Ítem", 220.0);
+    $t->column("qty", "Cant.", 50.0, "center");
+    $t->column("price", "Precio Unit.", 90.0, "right");
+    $t->column("total", "Total", 90.0, "right");
+    $t->rows([
+        ['sku' => 'SVR-01', 'desc' => 'Servidor Dedicado Rust', 'qty' => '1', 'price' => '$ 450.00', 'total' => '$ 450.00'],
+        ['sku' => 'LIC-02', 'desc' => 'Licencia FlowPDF v2', 'qty' => '1', 'price' => '$ 999.00', 'total' => '$ 999.00']
+    ]);
+});
+```
+
+```python
+# Python
+c.table(lambda t: (
+    t.repeat_header(True)
+     .zebra(True)
+     .header_background("#0066FF")
+     .border("#CBD5E1", 0.5)
+     .column("Código", field="sku", configure=lambda col: col.width(80))
+     .column("Descripción del Ítem", field="desc", configure=lambda col: col.flex(1.0))
+     .column("Cant.", field="qty", configure=lambda col: col.width(50).center())
+     .column("Precio Unit.", field="price", configure=lambda col: col.width(90).right())
+     .column("Total", field="total", configure=lambda col: col.width(90).right())
+     .data([
+         {"sku": "SVR-01", "desc": "Servidor Dedicado Rust", "qty": "1", "price": "$ 450.00", "total": "$ 450.00"},
+         {"sku": "LIC-02", "desc": "Licencia FlowPDF v2", "qty": "1", "price": "$ 999.00", "total": "$ 999.00"}
+     ])
+))
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "table",
+  "repeat_header": true,
+  "zebra": true,
+  "header_background": "#0066FF",
+  "border_color": "#CBD5E1",
+  "border_width": 0.5,
+  "columns": [
+    { "field": "sku", "title": "Código", "width": 80.0 },
+    { "field": "desc", "title": "Descripción del Ítem", "flex": 1.0 },
+    { "field": "qty", "title": "Cant.", "width": 50.0, "align": "center" },
+    { "field": "price", "title": "Precio Unit.", "width": 90.0, "align": "right" },
+    { "field": "total", "title": "Total", "width": 90.0, "align": "right" }
+  ],
+  "data": [
+    { "sku": "SVR-01", "desc": "Servidor Dedicado Rust", "qty": "1", "price": "$ 450.00", "total": "$ 450.00" },
+    { "sku": "LIC-02", "desc": "Licencia FlowPDF v2", "qty": "1", "price": "$ 999.00", "total": "$ 999.00" }
+  ]
+}
+```
+
+---
+
+### 3.6 QRCode (Códigos QR Vectoriales In-Process)
+Compilado internamente en Rust sin dependencias de red ni librerías C externas. Dibuja los módulos vectoriales como comandos nativos de PDF.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `value` | `value` | `string` | *(Requerido)* | URL, firma electrónica o payload de validación. |
+| `size` | `size` | `float` | `80.0` | Dimensión cuadrada en puntos. |
+| `fillColor` | `fill_color` | `string` | `"#000000"` | Color de los bloques del código QR. |
+| `backColor` | `back_color` | `string` | `"#FFFFFF"` | Color del fondo del código QR. |
+| `alignment` | `alignment` | `string` | `"left"` | **Nuevo.** Alineación horizontal dentro del ancho disponible: `"left"`, `"center"`, `"right"`. Ideal para tickets térmicos POS. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Qr("https://dgii.gov.do/verif/101000", size: 85.0, fillColor: "#0F172A", backColor: "#FFFFFF");
+```
+
+```typescript
+// TypeScript
+c.qr("https://dgii.gov.do/verif/101000", 85.0, "#0F172A", "#FFFFFF");
+```
+
+```java
+// Java
+c.qr("https://dgii.gov.do/verif/101000", 85.0, "#0F172A", "#FFFFFF");
+```
+
+```php
+// PHP
+$c->qr("https://dgii.gov.do/verif/101000", 85.0, "#0F172A", "#FFFFFF");
+```
+
+```python
+# Python
+c.qr("https://dgii.gov.do/verif/101000", size=85.0, fill_color="#0F172A", back_color="#FFFFFF")
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "qr",
+  "value": "https://dgii.gov.do/verif/101000",
+  "size": 85.0,
+  "fill_color": "#0F172A",
+  "back_color": "#FFFFFF"
+}
+```
+
+---
+
+### 3.7 Barcode (Códigos de Barras 1D Code128 / EAN13)
+Generación vectorial in-process de códigos de barras estándar para logística, almacenes y retail.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `value` | `value` | `string` | *(Requerido)* | Cadena numérica o alfanumérica. |
+| `barcodeType` | `barcode_type` | `string` | `"CODE128"` | Estándar: `"CODE128"`, `"EAN13"`. |
+| `width` | `width` | `float` | `150.0` | Ancho total en puntos tipográficos. |
+| `height` | `height` | `float` | `40.0` | Altura de las barras verticales. |
+| `includeText` | `include_text` | `bool` | `true` | Imprime el número legible bajo el código de barras. |
+| `alignment` | `alignment` | `string` | `"left"` | **Nuevo.** Alineación horizontal dentro del ancho disponible: `"left"`, `"center"`, `"right"`. Ideal para centrar en tickets térmicos POS. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Barcode("E310000000542", barcodeType: "CODE128", width: 170.0, height: 42.0, includeText: true);
+```
+
+```typescript
+// TypeScript
+c.barcode("E310000000542", "CODE128", 170.0, 42.0, true);
+```
+
+```java
+// Java
+c.barcode("E310000000542", "CODE128", 170.0, 42.0, true);
+```
+
+```php
+// PHP
+$c->barcode("E310000000542", "CODE128", 170.0, 42.0, true);
+```
+
+```python
+# Python
+c.barcode("E310000000542", barcode_type="CODE128", width=170.0, height=42.0, include_text=True)
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "barcode",
+  "value": "E310000000542",
+  "barcode_type": "CODE128",
+  "width": 170.0,
+  "height": 42.0,
+  "include_text": true
+}
+```
+
+---
+
+### 3.8 Spacer (Espaciador Vertical)
+Inserta un espacio transparente vertical en el flujo de la página para airear secciones visuales.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `height` | `height` | `float` | `10.0` | Altura del espaciador en puntos tipográficos. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Spacer(15.0);
+```
+
+```typescript
+// TypeScript
+c.spacer(15.0);
+```
+
+```java
+// Java
+c.spacer(15.0);
+```
+
+```php
+// PHP
+$c->spacer(15.0);
+```
+
+```python
+# Python
+c.spacer(height=15.0)
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "spacer",
+  "height": 15.0
+}
+```
+
+---
+
+### 3.9 Divider (Línea Separadora Horizontal)
+Traza una línea horizontal vectorial que delimita bloques de contenido o secciones de encabezado y totales.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `thickness` | `thickness` | `float` | `1.0` | Grosor del trazo de la línea. |
+| `color` | `color` | `string` | `"#CBD5E1"` | Color hexadecimal del trazo (ej. `"#0066FF"`). |
+| `margin` | `margin` | `float` | `8.0` | Margen vertical superior e inferior. |
+| `style` | `style` | `string` | `"solid"` | **Nuevo.** Estilo del trazo: `"solid"` (continuo), `"dashed"` (discontinuo, guiones `[3, 2]`), `"dotted"` (punteado `[1, 2]`). Ideal para tickets y separadores de recibos POS. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Divider(color: "#0066FF", thickness: 1.5, margin: 10.0);
+```
+
+```typescript
+// TypeScript
+c.divider("#0066FF", 1.5, 10.0);
+```
+
+```java
+// Java
+c.divider(1.5, "#0066FF", 10.0);
+```
+
+```php
+// PHP
+$c->divider(1.5, "#0066FF", 10.0);
+```
+
+```python
+# Python
+c.divider(thickness=1.5, color="#0066FF", margin=10.0)
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "divider",
+  "thickness": 1.5,
+  "color": "#0066FF",
+  "margin": 10.0
+}
+```
+
+---
+
+### 3.10 PageNumber (Numeración de Páginas y Paginado Dinámico)
+Calcula automáticamente el índice de la página actual y el total general de páginas del documento en dos pasadas.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `format` | `format` | `string` | `"Página {page} de {total}"` | Máscara de texto con sustitución de tokens. |
+| `alignment` | `alignment` | `string` | `"right"` | Alineación horizontal: `"left"`, `"center"`, `"right"`. |
+| `style` | `style` | `string` | `"caption"` | Estilo tipográfico asociado. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+f.PageNumber("Página {page} de {total}", p => p.AlignRight().Style("caption"));
+```
+
+```typescript
+// TypeScript
+f.pageNumber("Página {page} de {total}", "right", "caption");
+```
+
+```java
+// Java
+f.text("Página {page} de {total}", t -> t.alignRight().style("caption"));
+```
+
+```php
+// PHP
+$f->text("Página {page} de {total}", fn($t) => $t->alignRight()->style("caption"));
+```
+
+```python
+# Python
+f.page_number("Página {page} de {total}", alignment="right", style="caption")
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "page_number",
+  "format": "Página {page} de {total}",
+  "alignment": "right",
+  "style": "caption"
+}
+```
+
+---
+
+### 3.11 Image (Imágenes Embebidas y Ajuste)
+Inserta logotipos, firmas o fotografías desde rutas locales en disco o cadenas en base64 (`Data URI`).
+
+**Formatos soportados:**
+- **JPEG**: se incrusta tal cual (filtro `DCTDecode`), sin recomprimir.
+- **PNG**: se decodifica e incrusta conservando la **transparencia** (canal alfa como `SMask`).
+- Otros formatos (GIF, WebP, SVG, BMP) devuelven error: conviértelos a PNG o JPEG.
+
+**Origen (`source`)**: un *data URI* en base64 (`data:image/png;base64,...`), base64 sin prefijo o una ruta de archivo accesible por el proceso.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `source` | `source` | `string` | *(Requerido)* | Ruta de archivo local o cadena Base64 (`data:image/png;base64,...`). |
+| `width` | `width` | `float` | `null` | Ancho deseado en puntos. |
+| `height` | `height` | `float` | `null` | Alto deseado en puntos. |
+| `fit` | `fit` | `string` | `"contain"` | Modo de ajuste: `"contain"` (cabe completa), `"cover"` (llena la caja y recorta) o `"fill"` (estira). |
+| `alignment` | `alignment` | `string` | `"center"` | Alineación dentro de la caja disponible. |
+
+#### Ejemplos en Todos los Lenguajes
+
+```csharp
+// C# (.NET)
+c.Image("assets/logo.png", width: 140.0, height: 45.0, fit: "contain", alignment: "left");
+```
+
+```typescript
+// TypeScript
+c.image("assets/logo.png", { width: 140.0, height: 45.0, fit: "contain", alignment: "left" });
+```
+
+```java
+// Java
+c.image("assets/logo.png", 140.0, 45.0, "contain", "left");
+```
+
+```php
+// PHP
+$c->image("assets/logo.png", 140.0, 45.0, "contain", "left");
+```
+
+```python
+# Python
+c.image("assets/logo.png", width=140.0, height=45.0, fit="contain", alignment="left")
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "image",
+  "source": "assets/logo.png",
+  "width": 140.0,
+  "height": 45.0,
+  "fit": "contain",
+  "alignment": "left"
+}
+```
+
+---
+
+### 3.12 Sistema Integral de Alineación (Horizontal y Vertical)
+
+FlowPDF incluye un modelo matemático bidimensional de alineación tanto para tipografía como para composición estructural de contenedores y layouts.
+
+#### 1. Alineación Horizontal de Texto (`Text`)
+Controla la justificación y anclaje del texto dentro de su caja de restricciones disponible:
+- **`left` (Izquierda)**: Alineación predeterminada para textos de lectura.
+- **`center` (Centrado)**: Centra el texto calculando exactamente la mitad del ancho disponible menos el ancho del texto renderizado: `x = box.min_x + (box.width - text_width) / 2.0`.
+- **`right` (Derecha)**: Alinea al borde derecho (`x = box.max_x - text_width`), estándar indispensable para cifras monetarias, subtotales, totales de factura y códigos NCF.
+- **`justify` (Justificado)**: Distribuye el espacio entre palabras uniformemente para que coincidan con ambos bordes izquierdo y derecho.
+
+##### Sintaxis de Alineación Horizontal en Cada SDK:
+| Entorno | Izquierda | Centrado | Derecha | Justificado | Genérico |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **C# (.NET)** | `t.AlignLeft()` | `t.AlignCenter()` | `t.AlignRight()` | `t.Justify()` | `t.Align("center")` |
+| **TypeScript / JS** | `t.alignLeft()` | `t.alignCenter()` | `t.alignRight()` | `t.justify()` | `t.align("center")` |
+| **Java** | `t.alignLeft()` | `t.alignCenter()` | `t.alignRight()` | `t.justify()` | `t.align("center")` |
+| **PHP** | `->alignLeft()` | `->alignCenter()` | `->alignRight()` | `->justify()` | `->align("center")` |
+| **Python** | `t.left()` | `t.center()` | `t.right()` | `t.justify()` | `t.align("center")` |
+| **Rust / AST JSON** | `"alignment": "left"` | `"alignment": "center"` | `"alignment": "right"` | `"alignment": "justify"` | `"alignment": "..."` |
+
+#### 2. Alineación Vertical en Filas (`Row` - `vertical_alignment`)
+Cuando se colocan múltiples elementos lado a lado dentro de una fila (`Row`) que tienen alturas diferentes (por ejemplo, un código QR o logotipo de 80 pt junto a 2 líneas de texto de 24 pt), el motor permite definir la alineación vertical de los elementos:
+- **`top` (Superior)**: Todos los elementos se anclan en la parte superior de la fila (comportamiento predeterminado).
+- **`center` o `middle` (Centrado Vertical)**: Centra verticalmente los elementos de menor altura con respecto al elemento más alto de la fila (`y = row.y + (row.height - item.height) / 2.0`). Ideal para centrar logotipos o códigos QR junto a bloques descriptivos.
+- **`bottom` (Inferior)**: Ancla los elementos a la línea base inferior de la fila. Ideal para alinear firmas, sellos o totales al pie de los bloques.
+
+##### Sintaxis de Alineación Vertical en Cada SDK:
+- **C#**: `r.VerticalAlignment("center")` (o `"top"`, `"bottom"`)
+- **TypeScript**: `r.verticalAlignment("middle")` (o `"top"`, `"bottom"`)
+- **Java**: `r.verticalAlignment("center")` (o `"top"`, `"bottom"`)
+- **PHP**: `$r->verticalAlignment("center")` (o `"top"`, `"bottom"`)
+- **Python**: En el AST o builder con `"vertical_alignment": "center"`
+- **Rust / AST JSON**: `"vertical_alignment": "center"`
+
+#### 3. Alineación Horizontal en Celdas de Tabla (`TableColumn` - `align`)
+Cada columna de una tabla define su propia alineación horizontal tanto para el encabezado como para las celdas de datos:
+- `cols.Add("desc", "Descripción", col => col.AlignLeft())` / `"align": "left"`: Para textos, conceptos y nombres.
+- `cols.Add("qty", "Cant.", col => col.AlignCenter())` / `"align": "center"`: Para cantidades, unidades, fechas y estados.
+- `cols.Add("total", "Total", col => col.AlignRight())` / `"align": "right"`: Para precios, impuestos, subtotales y totales numéricos.
+
+#### 4. Alineación en Contenedores (`Container` - `alignment`)
+En un `Container` con ancho o alto explícito mayor que su contenido hijo, la propiedad `alignment` ubica el componente dentro del espacio disponible:
+- `"alignment": "left"`
+- `"alignment": "center"`
+- `"alignment": "right"`
+
+---
+
+### 3.13 Chart (Gráficos Estadísticos Vectoriales Nativos)
+
+Genera gráficos estadísticos trazados matemáticamente en vectores puros (operadores nativos de PDF: `re`, `m`, `l`, `c`, `PolygonFill`, `CircleFill`, `CircleStroke`) sin depender de canvas de navegador ni imágenes rasterizadas PNG. Cero pixelado al imprimir y escala infinita con soporte integral para **temas Light y Dark**.
+
+#### Geometría Vectorial y Normalización de Datos
+* **Soporte Completo de `values` y `series`**: FlowPDF no descarta ninguna de las dos propiedades. Si el usuario suministra `values`, sus datos se normalizan y renderizan directamente. Si suministra `series`, se interpretan con sus nombres y colores. Si suministra ambas, se combinan armoniosamente sin pérdida de información.
+* **Estructuras de `values` Soportadas**:
+  1. *Lista numérica plana*: `[45.0, 25.0, 30.0]` (para gráficos de dona, pastel o barra simple).
+  2. *Matriz anidada*: `[[10.0, 20.0], [30.0, 40.0]]` (convertida automáticamente en múltiples series).
+  3. *Objetos de elementos*: `[{"label": "Ventas", "value": 50000, "color": "#1E88E5"}]`.
+* **Gráficos Circulares (Donut y Pie)**:
+  - Trazado de sectores anulares poligonales exactos (`PolygonFill`).
+  - Agujero interior circular con Bézier suave y líneas de corte limpias (sin agujeros cuadrados ni solapes).
+  - Distribución matemática de porcentajes mediante el método de mayor resto (Largest Remainder Method, Hamilton) garantizando que la suma total sea exactamente 100.0%.
+  - Muestra el monto total en el centro de la dona con tipografía proporcional.
+* **Gráficos Cartesianos (Bar, Line, Area)**:
+  - Barras proporcionales con escala NiceScale inteligente que incluye números negativos y el cero.
+  - Líneas de tendencia continuas con marcadores circulares (`CircleFill`).
+  - Gráficos de Área con relleno poligonal cerrado bajo la curva con mezcla cromática suave.
+
+#### Tipos de Gráficos Soportados
+* `"bar"` / `"column"`: Gráficos de barras verticales u horizontales (simples o agrupadas por series).
+* `"line"`: Líneas de tendencia continuas con marcadores en cada punto de datos.
+* `"area"`: Gráficos de área sombreada bajo la curva con gradiente de transparencia.
+* `"pie"`: Gráficos de pastel circulares con porcentajes exactos calculados.
+* `"donut"`: Gráficos de dona con radio interior configurable, total central y leyendas.
+
+#### Tabla de Propiedades
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `chart_type` | `chart_type` | `string` | `"bar"` | Tipo de gráfico: `"bar"`, `"column"`, `"line"`, `"area"`, `"pie"`, `"donut"`. |
+| `title` | `title` | `string` | `null` | Título superior del gráfico. |
+| `width` | `width` | `float` | `available_w` | Ancho del gráfico en puntos tipográficos. |
+| `height` | `height` | `float` | `180.0` | Altura total del gráfico. |
+| `labels` / `categories` | `labels` / `categories` | `array<string>` | `[]` | Etiquetas de los sectores o categorías del eje X. |
+| `values` | `values` | `array<number>` \| `array<array<number>>` \| `array<object>` | `null` | Datos directos del gráfico (números, matriz o items con `{label, value, color}`). |
+| `series` | `series` | `array<object>` | `null` | Series de datos con `name`, `values` (`float[]`) y `color` hex opcional. |
+| `colors` | `colors` | `array<string>` | `[]` | Paleta de colores hexadecimales para asignar a los sectores o barras. |
+| `donut` | `donut` | `bool` | `false` | Activa la visualización de dona en gráficos circulares. |
+| `theme` | `theme` | `string` | `"light"` | Tema visual del gráfico: `"light"` (fondo claro) o `"dark"` (fondo azul marino). |
+| `show_legend` | `show_legend` | `bool` | `true` | Muestra la leyenda con indicadores de color y nombres/porcentajes. |
+| `show_grid` | `show_grid` | `bool` | `true` | Dibuja líneas de cuadrícula y etiquetas numéricas en el eje Y. |
+| `show_values` | `show_values` | `bool` | `true` | Muestra las cifras numéricas sobre cada sector, barra o marcador. |
+
+#### Ejemplos en Todos los Lenguajes
+
+##### Caso 1: Gráfico Donut con `values` y `labels` (Distribución de Ventas)
+
+```csharp
+// C# (.NET)
+c.Chart("donut", chart => chart
+    .Title("Participación por Región")
+    .Height(200)
+    .Labels("Zona Norte", "Zona Sur", "Zona Este")
+    .Values(45.0, 25.0, 30.0)
+    .Colors("#1E88E5", "#43A047", "#FB8C00")
+    .ShowValues(true)
+    .ShowLegend(true)
+);
+```
+
+```typescript
+// TypeScript
+c.chart('donut', {
+    title: 'Participación por Región',
+    height: 200,
+    labels: ['Zona Norte', 'Zona Sur', 'Zona Este'],
+    values: [45, 25, 30],
+    colors: ['#1E88E5', '#43A047', '#FB8C00'],
+    show_values: true,
+    show_legend: true
+});
+```
+
+```python
+# Python
+c.chart(
+    chart_type="donut",
+    title="Participación por Región",
+    height=200,
+    labels=["Zona Norte", "Zona Sur", "Zona Este"],
+    values=[45.0, 25.0, 30.0],
+    colors=["#1E88E5", "#43A047", "#FB8C00"],
+    show_values=True,
+    show_legend=True
+)
+```
+
+```java
+// Java
+c.chart("donut", chart -> chart
+    .title("Participación por Región")
+    .size(400, 200)
+    .labels("Zona Norte", "Zona Sur", "Zona Este")
+    .values(45.0, 25.0, 30.0)
+    .colors("#1E88E5", "#43A047", "#FB8C00")
+    .showValues(true)
+    .showLegend(true)
+);
+```
+
+```php
+// PHP
+$c->chart('donut', function($chart) {
+    $chart->title('Participación por Región')
+          ->size(400, 200)
+          ->labels(['Zona Norte', 'Zona Sur', 'Zona Este'])
+          ->values([45.0, 25.0, 30.0])
+          ->colors(['#1E88E5', '#43A047', '#FB8C00'])
+          ->showValues(true)
+          ->showLegend(true);
+});
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "chart",
+  "chart_type": "donut",
+  "title": "Participación por Región",
+  "height": 200.0,
+  "labels": ["Zona Norte", "Zona Sur", "Zona Este"],
+  "values": [45.0, 25.0, 30.0],
+  "colors": ["#1E88E5", "#43A047", "#FB8C00"],
+  "show_values": true,
+  "show_legend": true
+}
+```
+
+##### Caso 2: Gráfico de Barras con Múltiples `series` y `categories`
+
+```csharp
+// C# (.NET)
+c.Chart("bar", chart => chart
+    .Title("Ingresos Trimestrales Comparativos")
+    .Height(180)
+    .Theme("dark")
+    .Categories("Q1", "Q2", "Q3", "Q4")
+    .Series("2025", new[] { 35.0, 48.0, 62.0, 79.0 }, "#1E88E5")
+    .Series("2026", new[] { 42.0, 56.0, 71.0, 92.0 }, "#43A047")
+    .ShowLegend(true)
+    .ShowGrid(true)
+);
+```
+
+```typescript
+// TypeScript
+c.chart('bar', {
+    title: 'Ingresos Trimestrales Comparativos',
+    height: 180,
+    theme: 'dark',
+    categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+    series: [
+        { name: '2025', values: [35, 48, 62, 79], color: '#1E88E5' },
+        { name: '2026', values: [42, 56, 71, 92], color: '#43A047' }
+    ],
+    show_legend: true,
+    show_grid: true
+});
+```
+
+```python
+# Python
+c.chart(
+    chart_type="bar",
+    title="Ingresos Trimestrales Comparativos",
+    height=180,
+    theme="dark",
+    categories=["Q1", "Q2", "Q3", "Q4"],
+    series=[
+        {"name": "2025", "values": [35, 48, 62, 79], "color": "#1E88E5"},
+        {"name": "2026", "values": [42, 56, 71, 92], "color": "#43A047"}
+    ],
+    show_legend=True,
+    show_grid=True
+)
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "chart",
+  "chart_type": "bar",
+  "title": "Ingresos Trimestrales Comparativos",
+  "height": 180.0,
+  "theme": "dark",
+  "categories": ["Q1", "Q2", "Q3", "Q4"],
+  "series": [
+    { "name": "2025", "values": [35.0, 48.0, 62.0, 79.0], "color": "#1E88E5" },
+    { "name": "2026", "values": [42.0, 56.0, 71.0, 92.0], "color": "#43A047" }
+  ],
+  "show_legend": true,
+  "show_grid": true,
+  "show_values": true
+}
+```
+
+---
+
+### 3.14 Custom Fonts (Fuentes TrueType / OpenType .ttf Personalizadas)
+
+Permite incrustar tipografías corporativas personalizadas (Google Fonts como *Inter*, *Roboto*, *Montserrat*, *Poppins*) dentro del archivo PDF final. El motor extrae métricas de avance de glifos con `ttf-parser`, calcula el ancho de línea y genera automáticamente los diccionarios `/FontDescriptor`, `/FontFile2` y `/Widths` compatibles con ISO 32000-1.
+
+#### Modos de Registro
+1. **Global vía C-ABI**: `flowpdf_register_font(name, bytes, len)` (disponible en todos los procesos de la aplicación).
+2. **Por Documento en JSON**: Lista `"fonts"` en la raíz del documento con `data_base64` o `path`.
+
+#### Ejemplo en JSON
+```json
+{
+  "page": { "size": "A4", "margin": 30.0 },
+  "fonts": [
+    { "name": "Inter", "path": "assets/fonts/Inter-Regular.ttf" },
+    { "name": "Montserrat", "data_base64": "<base64_data>" }
+  ],
+  "content": [
+    {
+      "type": "text",
+      "value": "Factura emitida con fuente Inter personalizada",
+      "font": "Inter",
+      "font_size": 16.0,
+      "bold": true
+    }
+  ]
+}
+```
+
+---
+
+### 3.15 Watermark (Marcas de Agua en Texto Flotante)
+
+Permite superponer marcas de agua de texto flotante en cualquier coordenada libre `(x, y)` o centradas, con rotación en cualquier ángulo, opacidad configurable y soporte uniforme en PDF, Word (.docx) y Excel (.xlsx).
+
+#### Propiedades del AST
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `text` | `text` | `string` | Requerido | Texto de la marca (ej. `"CONFIDENCIAL"`, `"BORRADOR"`, `"{{ status }}"`). |
+| `x` | `x` | `number` | `null` | Coordenada horizontal X en puntos tipográficos. |
+| `y` | `y` | `number` | `null` | Coordenada vertical Y en puntos tipográficos. |
+| `position` | `position` | `string` | `"center"` | Preset: `"center"`, `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`, `"diagonal"`. |
+| `rotation` | `rotation` | `number` | `-45.0` | Ángulo de rotación en grados sexagesimales. |
+| `opacity` | `opacity` | `number` | `0.15` | Nivel de opacidad entre 0.0 (transparente) y 1.0 (opaco). |
+| `font_size` | `font_size` | `number` | `54.0` | Tamaño del texto en puntos. |
+| `color` | `color` | `string` | `"#888888"` | Color hexadecimal. |
+| `background`| `background`| `boolean`| `true` | `true` para dibujar debajo del contenido, `false` encima. |
+
+#### Ejemplo en JSON
+```json
+{
+  "page": { "size": "A4", "margin": 30.0 },
+  "watermark": {
+    "text": "BORRADOR",
+    "x": 100.0,
+    "y": 250.0,
+    "rotation": -45.0,
+    "opacity": 0.15,
+    "font_size": 54.0,
+    "color": "#888888"
+  },
+  "content": [
+    { "type": "text", "value": "Documento con marca de agua flotante" }
+  ]
+}
+```
+
+---
+
+### 3.16 Impresoras Térmicas POS y Rollos Continuos (80mm y 58mm)
+
+FlowPDF incorpora soporte nativo para la generación de documentos para **impresoras térmicas de punto de venta (POS)** (Epson, Star Micronics, Bixolon, Munbyn, Xprinter, etc.), diseñados para tickets de caja, facturas fiscales POS, comprobantes de pago, recibos de entrega y comandas de restaurante.
+
+#### El Desafío del Desperdicio de Papel y la Solución FlowPDF
+En el software de facturación tradicional, generar un PDF con tamaño A4 o alto fijo causa que la impresora térmica continúe avanzando papel en blanco (a veces hasta 20 pulgadas de papel desperdiciado) antes de activar la guillotina o el cortador automático.
+
+FlowPDF resuelve esto mediante su motor de **Auto-Height / Rollo Continuo**:
+1. **Unbounded Content Flow**: El paginador no impone cortes de página artificiales A4. Permite que el contenido fluya verticalmente sin límite en una sola página continua.
+2. **Cálculo Matemático Exacto del MediaBox**: El motor mide la posición final del contenido más el pie de página y calcula la altura exacta:
+   $$\text{altura\_página} = y_{\text{footer}} + \text{alto}_{\text{footer}} + \text{margen\_inferior}$$
+3. **Corte Limpio**: El PDF resultante tiene exactamente la altura del contenido; la impresora térmica corta el papel inmediatamente después del último elemento o pie de página.
+
+#### Tabla de Formatos y Dimensiones POS
+| Nombre de Tamaño | Alias Admitidos | Ancho (pt) | Ancho (mm) | Uso Típico |
+| :--- | :--- | :--- | :--- | :--- |
+| `Roll80` | `"80mm"`, `"POS-80"`, `"pos80"`, `"ticket"`, `"receipt"` | `226.77 pt` | 80 mm | Estándar de tickets de supermercados, tiendas y restaurantes. |
+| `Roll58` | `"58mm"`, `"POS-58"`, `"pos58"` | `164.41 pt` | 58 mm | Impresoras portátiles Bluetooth, terminales mPOS y POS compacto. |
+| `Roll57` | `"57mm"` | `161.57 pt` | 57 mm | Datáfonos y terminales de pago bancario (Verifone, Ingenico, Pax). |
+| *Custom String* | `"80x150mm"`, `"58x100mm"`, `"3x8in"`, `"226x600pt"` | Variable | Variable | Tickets con altura máxima fija o formatos de rollo propietarios. |
+
+#### Propiedades de Configuración de Página para Tickets POS
+| Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `size` | `size` | `string` | `"A4"` | Nombre del tamaño: `"Roll80"`, `"Roll58"`, `"80mm"`, `"58mm"`, `"80x180mm"`. |
+| `width` | `width` | `float` | Calculado | Ancho explícito en puntos tipográficos (ej. `226.77` para 80 mm). |
+| `height` | `height` | `float` | Calculado | Alto explícito en puntos. Si no se indica y `auto_height` es `true`, se calcula dinámicamente. |
+| `autoHeight` / `auto_height` | `auto_height` | `bool` | `true` en rollos | Activa el cálculo dinámico de altura para no desperdiciar papel. |
+| `roll` | `roll` | `bool` | `false` | Indica explícitamente que el documento es un rollo continuo. |
+| `margin` | `margin` | `float` | `10.0` | Margen uniforme. En POS se recomiendan márgenes estrechos (8 a 12 pt en 80mm; 4 a 8 pt en 58mm). |
+
+#### Componentes Clave para Tickets POS
+- **Divisores Discontinuos y Punteados (`Divider`)**: `style: "dashed"` o `"dotted"` reproducen fielmente los separadores tradicionales de tickets térmicos.
+- **Códigos QR Centrados (`QRCode`)**: `alignment: "center"` ubica el código QR fiscal justo en el centro del ticket.
+- **Códigos de Barras Centrados (`Barcode`)**: `alignment: "center"` centra el código Code128 de la factura o ticket para fácil escaneo con lector óptico.
+- **Tablas Compactas (`Table`)**: Usar `font_size: 7.5` – `8.5`, `padding_y: 2.0`, `header_background: "#FFFFFF"`, `header_color: "#000000"` y `zebra: false` para una apariencia limpia y de alto contraste térmico.
+
+#### Ejemplos en Todos los Lenguajes
+
+##### C# (.NET)
+```csharp
+using FlowPdf;
+
+var doc = ReportDocument.Create(page => page
+    .Roll80mm()
+    .AutoHeight()
+    .Margin(10.0))
+.Header(h => {
+    h.Text("SUPERMERCADO CENTRAL S.A.", t => t.Bold().AlignCenter().FontSize(12));
+    h.Text("RNC: 101-00000-1 • Tel: (809) 555-0199", t => t.AlignCenter().FontSize(7.5));
+    h.Text("Av. 27 de Febrero #450, Santo Domingo", t => t.AlignCenter().FontSize(7.5));
+    h.Divider(d => d.Dashed().Color("#000000").Thickness(0.8).Margin(4));
+    h.Text("FACTURA DE CONSUMO ELECTRÓNICA", t => t.Bold().AlignCenter().FontSize(8.5));
+    h.Text("e-NCF: E320000012345", t => t.AlignCenter().FontSize(8));
+})
+.Content(c => {
+    c.Divider(d => d.Dotted().Color("#000000").Thickness(0.8).Margin(3));
+    c.Table(t => {
+        t.FontSize(7.5).Padding(2, 2).Zebra(false).HeaderBackground("#FFFFFF").HeaderColor("#000000");
+        t.Columns(cols => {
+            cols.Column("cant", "Cant").Width(25).AlignCenter();
+            cols.Column("desc", "Descripción").Flex(1);
+            cols.Column("total", "Total").Width(48).AlignRight().Currency();
+        });
+        t.Rows(new[] {
+            new { cant = "1", desc = "Café Molido 500g", total = "$ 275.00" },
+            new { cant = "2", desc = "Leche Entera 1L", total = "$ 150.00" },
+            new { cant = "1", desc = "Pan de Molde Integral", total = "$ 110.00" }
+        });
+    });
+    c.Divider(d => d.Dashed().Color("#000000").Thickness(0.8).Margin(4));
+    c.Row(r => {
+        r.RelativeItem(1, left => left.Text("SUBTOTAL:", t => t.Bold().FontSize(8)));
+        r.RelativeItem(1, right => right.Text("$ 535.00", t => t.Bold().AlignRight().FontSize(8)));
+    });
+    c.Row(r => {
+        r.RelativeItem(1, left => left.Text("ITBIS (18%):", t => t.FontSize(7.5)));
+        r.RelativeItem(1, right => right.Text("$ 96.30", t => t.AlignRight().FontSize(7.5)));
+    });
+    c.Row(r => {
+        r.RelativeItem(1, left => left.Text("TOTAL A PAGAR:", t => t.Bold().FontSize(10)));
+        r.RelativeItem(1, right => right.Text("$ 631.30", t => t.Bold().AlignRight().FontSize(10)));
+    });
+    c.Divider(d => d.Dashed().Color("#000000").Thickness(0.8).Margin(4));
+    c.Qr("https://dgii.gov.do/consulta/e-cf?rnc=101000001&encf=E320000012345", size: 68.0, alignment: "center");
+    c.Spacer(4);
+    c.Barcode("E320000012345", barcodeType: "CODE128", width: 140.0, height: 30.0, alignment: "center");
+})
+.Footer(f => {
+    f.Spacer(4);
+    f.Text("¡Gracias por su compra!", t => t.AlignCenter().FontSize(8).Bold());
+    f.Text("Conserve este ticket para devoluciones", t => t.AlignCenter().FontSize(7));
+});
+
+byte[] pdf = doc.GeneratePdf();
+File.WriteAllBytes("ticket_pos_80mm.pdf", pdf);
+```
+
+##### TypeScript / Node.js
+```typescript
+import { ReportDocument } from "flowpdf";
+import * as fs from "fs";
+
+const doc = ReportDocument.create({ roll80mm: true, autoHeight: true, margin: 10 })
+  .header(h => {
+    h.text("SUPERMERCADO CENTRAL S.A.", { bold: true, alignment: "center", fontSize: 12 });
+    h.text("RNC: 101-00000-1 • Tel: (809) 555-0199", { alignment: "center", fontSize: 7.5 });
+    h.divider("#000000", 0.8, 4, "dashed");
+    h.text("FACTURA DE CONSUMO ELECTRÓNICA", { bold: true, alignment: "center", fontSize: 8.5 });
+  })
+  .content(c => {
+    c.table({
+      fontSize: 7.5,
+      paddingY: 2,
+      zebra: false,
+      headerBackground: "#FFFFFF",
+      headerColor: "#000000",
+      columns: [
+        { title: "Cant", field: "cant", width: 25, align: "center" },
+        { title: "Descripción", field: "desc", flex: 1 },
+        { title: "Total", field: "total", width: 48, align: "right" }
+      ],
+      data: [
+        { cant: "1", desc: "Café Molido 500g", total: "$ 275.00" },
+        { cant: "2", desc: "Leche Entera 1L", total: "$ 150.00" },
+        { cant: "1", desc: "Pan Integral", total: "$ 110.00" }
+      ]
+    });
+    c.divider("#000000", 0.8, 4, "dashed");
+    c.text("TOTAL A PAGAR: $ 631.30", { bold: true, alignment: "right", fontSize: 10 });
+    c.spacer(6);
+    c.qr("https://dgii.gov.do/consulta/e-cf?encf=E320000012345", 68.0, "#000000", "#FFFFFF", "center");
+    c.spacer(4);
+    c.barcode("E320000012345", "CODE128", 140.0, 30.0, true, "center");
+  })
+  .footer(f => {
+    f.spacer(4);
+    f.text("¡Gracias por su compra!", { alignment: "center", fontSize: 8, bold: true });
+  });
+
+const pdfBuffer = doc.generatePdf();
+fs.writeFileSync("ticket_pos_80mm.pdf", pdfBuffer);
+```
+
+##### Java (Java 11+)
+```java
+import io.github.codepro47rd.flowpdf.ReportDocument;
+import java.io.FileOutputStream;
+
+public class GenerarTicketPOS {
+    public static void main(String[] args) throws Exception {
+        ReportDocument doc = ReportDocument.create(page -> page
+            .roll80mm()
+            .autoHeight()
+            .margin(10.0f))
+        .header(h -> {
+            h.text("SUPERMERCADO CENTRAL S.A.", t -> t.bold(true).alignCenter().fontSize(12.0f));
+            h.divider(0.8f, "#000000", 4.0f, "dashed");
+        })
+        .content(c -> {
+            c.text("FACTURA DE CONSUMO", t -> t.bold(true).alignCenter().fontSize(9.0f));
+            c.divider(0.8f, "#000000", 3.0f, "dotted");
+            c.table(t -> {
+                t.fontSize(7.5f);
+                t.padding(2.0f, 2.0f);
+                t.zebra(false);
+                t.addColumn("Cant", 25.0f);
+                t.addColumn("Descripción", 120.0f);
+                t.addColumn("Total", 48.0f);
+                t.addRow("1", "Café Molido 500g", "$ 275.00");
+                t.addRow("2", "Leche Entera 1L", "$ 150.00");
+            });
+            c.divider(0.8f, "#000000", 4.0f, "dashed");
+            c.text("TOTAL: $ 425.00", t -> t.bold(true).alignRight().fontSize(10.0f));
+            c.qr("https://dgii.gov.do/consulta", 68.0f, "center");
+            c.barcode("TKT-2026-001", "CODE128", 140.0f, 30.0f, true, "center");
+        })
+        .footer(f -> f.text("¡Gracias por su visita!", t -> t.alignCenter().fontSize(8.0f)));
+
+        byte[] pdf = doc.generatePdf();
+        try (FileOutputStream out = new FileOutputStream("ticket_pos_java.pdf")) {
+            out.write(pdf);
+        }
+    }
+}
+```
+
+##### PHP (PHP 8.0+)
+```php
+<?php
+require_once __DIR__ . '/vendor/autoload.php';
+use FlowPdf\ReportDocument;
+
+$doc = ReportDocument::create(function($page) {
+    $page->roll80mm()->autoHeight()->margin(10.0);
+})
+->header(function($h) {
+    $h->text("SUPERMERCADO CENTRAL S.A.", fn($t) => $t->bold(true)->alignCenter()->fontSize(12));
+    $h->divider(0.8, "#000000", 4.0, "dashed");
+})
+->content(function($c) {
+    $c->text("FACTURA DE CONSUMO", fn($t) => $t->bold(true)->alignCenter()->fontSize(9));
+    $c->divider(0.8, "#000000", 3.0, "dotted");
+    $c->table([
+        'fontSize' => 7.5,
+        'paddingY' => 2,
+        'zebra' => false,
+        'headerBackground' => '#FFFFFF',
+        'columns' => [
+            ['title' => 'Cant', 'field' => 'cant', 'width' => 25, 'align' => 'center'],
+            ['title' => 'Descripción', 'field' => 'desc', 'flex' => 1],
+            ['title' => 'Total', 'field' => 'total', 'width' => 48, 'align' => 'right']
+        ],
+        'rows' => [
+            ['cant' => '1', 'desc' => 'Café Molido 500g', 'total' => '$ 275.00'],
+            ['cant' => '2', 'desc' => 'Leche Entera 1L', 'total' => '$ 150.00']
+        ]
+    ]);
+    $c->divider(0.8, "#000000", 4.0, "dashed");
+    $c->text("TOTAL: $ 425.00", fn($t) => $t->bold(true)->alignRight()->fontSize(10));
+    $c->qr("https://dgii.gov.do/consulta", 68.0, "center");
+    $c->barcode("TKT-2026-001", "CODE128", 140.0, 30.0, true, "center");
+})
+->footer(function($f) {
+    $f->text("¡Gracias por su visita!", fn($t) => $t->alignCenter()->fontSize(8));
+});
+
+file_put_contents("ticket_pos_php.pdf", $doc->generatePdf());
+```
+
+##### Python (Python 3.9+)
+```python
+from flowpdf import ReportDocument
+
+doc = (
+    ReportDocument.create(lambda page: page.roll_80mm().auto_height().margin(10.0))
+    .header(lambda h: [
+        h.text("SUPERMERCADO CENTRAL S.A.", bold=True, alignment="center", font_size=12),
+        h.divider(thickness=0.8, color="#000000", margin=4.0, style="dashed")
+    ])
+    .content(lambda c: [
+        c.text("FACTURA DE CONSUMO", bold=True, alignment="center", font_size=9),
+        c.divider(thickness=0.8, color="#000000", margin=3.0, style="dotted"),
+        c.table(
+            font_size=7.5,
+            padding_y=2.0,
+            zebra=False,
+            header_background="#FFFFFF",
+            columns=[
+                {"title": "Cant", "field": "cant", "width": 25, "align": "center"},
+                {"title": "Descripción", "field": "desc", "flex": 1},
+                {"title": "Total", "field": "total", "width": 48, "align": "right"}
+            ],
+            data=[
+                {"cant": "1", "desc": "Café Molido 500g", "total": "$ 275.00"},
+                {"cant": "2", "desc": "Leche Entera 1L", "total": "$ 150.00"}
+            ]
+        ),
+        c.divider(thickness=0.8, color="#000000", margin=4.0, style="dashed"),
+        c.text("TOTAL: $ 425.00", bold=True, alignment="right", font_size=10),
+        c.qr("https://dgii.gov.do/consulta", size=68.0, alignment="center"),
+        c.barcode("TKT-2026-001", barcode_type="CODE128", width=140.0, height=30.0, alignment="center")
+    ])
+    .footer(lambda f: [
+        f.text("¡Gracias por su visita!", alignment="center", font_size=8)
+    ])
+)
+
+with open("ticket_pos_python.pdf", "wb") as f:
+    f.write(doc.generate_pdf())
+```
+
+##### Rust AST / JSON
+```json
+{
+  "page": {
+    "size": "Roll80",
+    "auto_height": true,
+    "margin": 10.0
+  },
+  "header": {
+    "type": "column",
+    "items": [
+      { "type": "text", "value": "SUPERMERCADO CENTRAL S.A.", "bold": true, "alignment": "center", "font_size": 12.0 },
+      { "type": "divider", "thickness": 0.8, "style": "dashed", "margin": 4.0 }
+    ]
+  },
+  "content": [
+    { "type": "text", "value": "FACTURA DE CONSUMO", "bold": true, "alignment": "center", "font_size": 9.0 },
+    { "type": "divider", "thickness": 0.8, "style": "dotted", "margin": 3.0 },
+    {
+      "type": "table",
+      "font_size": 7.5,
+      "padding_y": 2.0,
+      "zebra": false,
+      "header_background": "#FFFFFF",
+      "header_color": "#000000",
+      "columns": [
+        { "title": "Cant", "field": "cant", "width": 25.0, "align": "center" },
+        { "title": "Descripción", "field": "desc", "flex": 1.0 },
+        { "title": "Total", "field": "total", "width": 48.0, "align": "right" }
+      ],
+      "data": [
+        { "cant": "1", "desc": "Café Molido 500g", "total": "$ 275.00" },
+        { "cant": "2", "desc": "Leche Entera 1L", "total": "$ 150.00" }
+      ]
+    },
+    { "type": "divider", "thickness": 0.8, "style": "dashed", "margin": 4.0 },
+    { "type": "text", "value": "TOTAL: $ 425.00", "bold": true, "alignment": "right", "font_size": 10.0 },
+    { "type": "qr", "value": "https://dgii.gov.do/consulta", "size": 68.0, "alignment": "center" },
+    { "type": "barcode", "value": "TKT-2026-001", "barcode_type": "CODE128", "width": 140.0, "height": 30.0, "alignment": "center" }
+  ],
+  "footer": {
+    "type": "text",
+    "value": "¡Gracias por su visita!",
+    "alignment": "center",
+    "font_size": 8.0
+  }
+}
+```
+
+---
+
+### 3.17 Sistema Avanzado de Generación de Excel (XLSX) con Paridad ExcelJS
+
+FlowPDF incorpora un motor nativo de generación de hojas de cálculo Microsoft Excel (.xlsx) de nivel empresarial, completamente desacoplado de la arquitectura de PDF. Un archivo Excel no es un documento estático ni un grid plano convertido desde un PDF: es un libro de datos vivo con múltiples pestañas, fórmulas interactivas, tablas con autofiltros y gráficos nativos editables DrawingML.
+
+#### Principios de Arquitectura
+1. **Independencia Total de PDF**: El desarrollador tiene la libertad de generar hojas de cálculo simples, reportes tabulares o dashboards ejecutivos multi-hoja utilizando el modelo `ExcelWorkbook`.
+2. **Celdas Fuertemente Tipadas (Real Typed Cells)**: Las cifras se almacenan como números reales (`f64`, `i64`), las fechas como valores nativos y los booleanos como tales, erradicando el almacenamiento de números como texto.
+3. **Formatos Numéricos Personalizados (`num_fmt`)**: Soporte estándar para formatos de moneda (`DOP #,##0.00`, `$#,##0.00`), porcentajes (`0.0%`), separadores de miles (`#,##0`) y fechas (`dd/mm/yyyy`).
+4. **Fórmulas Dinámicas con `cached_result`**: Permite definir fórmulas reales de Excel (`SUM`, `AVERAGE`, `COUNT`, `SUBTOTAL`, `IF`, etc.) acompañadas de un resultado cacheado inicial para visualización instantánea y recálculo automático al abrir o editar en Microsoft Excel o LibreOffice.
+5. **Tablas Nativas de Excel (`ListObject`)**: Generación de tablas formales con estilos temáticos (ej. `TableStyleMedium9`), ordenamiento, filtros automáticos desplegables (`autofilter`) y fila de totales con función `subtotal(109, ...)`.
+6. **Gráficos DrawingML Editables**: Gráficos nativos (`column`, `bar`, `line`, `pie`, `doughnut`, `area`, `scatter`) conectados dinámicamente a rangos de celdas entre hojas (ej. datos en hoja "Datos" y gráfico en hoja "Resumen").
+7. **Control de Layout y Diseño**: Inmovilización de paneles superiores y laterales (`freeze`), combinación de celdas (`merges`), ajuste automático de anchos (`autofit`), visibilidad de cuadrículas y personalización del color de pestañas (`tab_color`).
+
+#### Tabla de Propiedades del AST de Excel
+
+##### Objeto `ExcelWorkbookAst`
+| Clave | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `title` | `string` | `null` | Título en metadatos del libro. |
+| `author` | `string` | `null` | Autor en metadatos (`FlowPDF`). |
+| `company` | `string` | `null` | Nombre de la compañía u organización. |
+| `sheets` | `array<ExcelSheetAst>` | `[]` | Lista de hojas de trabajo que componen el libro. |
+
+##### Objeto `ExcelSheetAst`
+| Clave | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | *(Requerido)* | Nombre de la pestaña (máx 31 caracteres, sanitizado automáticamente). |
+| `tab_color` | `string` | `null` | Color hexadecimal de la pestaña (ej. `"#1565C0"`). |
+| `freeze` | `object` | `null` | Filas y columnas inmovilizadas: `{"rows": 1, "cols": 0}`. |
+| `columns` | `array<object>` | `[]` | Definición de columnas con `width`, `num_fmt`, `style` y `hidden`. |
+| `rows` | `array<object>` | `[]` | Filas con `index`, `height` y lista de `cells`. |
+| `cells` | `array<object>` | `[]` | Celdas independientes por dirección (ej. `{"address": "B3", "value": 100}`). |
+| `tables` | `array<object>` | `[]` | Tablas nativas de Excel con autofiltros y estilos. |
+| `charts` | `array<object>` | `[]` | Gráficos DrawingML editables vinculados a rangos. |
+| `merges` | `array<string>` | `[]` | Rangos combinados (ej. `["A1:C1", "D2:D5"]`). |
+| `autofit` | `bool` | `false` | Ajuste automático del ancho de columnas según el contenido. |
+| `show_gridlines`| `bool` | `true` | Mostrar u ocultar la cuadrícula de celdas de la hoja. |
+
+##### Objeto `ExcelCellAst`
+| Clave | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `address` | `string` | `null` | Dirección A1 de la celda (ej. `"A1"`, `"C5"`). |
+| `row` / `col` | `int` | `null` | Coordenadas basadas en 0 (alternativa a `address`). |
+| `value` | `any` | `null` | Valor primitivo (cadena, entero, flotante, booleano, nulo). |
+| `formula` | `string` | `null` | Cadena de fórmula (ej. `"SUM(B2:B10)"`, `"B2-B3"`). |
+| `cached_result`| `any` | `null` | Valor numérico o texto mostrado inicialmente antes del recálculo. |
+| `style` | `object` | `null` | Configuración de estilos (`bold`, `num_fmt`, `font_color`, `background`, `align_h`, `align_v`, `border`). |
+
+#### Ejemplos de Implementación en Todos los Lenguajes
+
+##### TypeScript / Node.js
+```typescript
+import { ExcelWorkbook } from 'flowpdf';
+import * as fs from 'fs';
+
+const wb = ExcelWorkbook.create({ author: 'FlowPDF Enterprise', title: 'Reporte Financiero' });
+
+// 1. Hoja de Resumen Ejecutivo con Freeze Panes y Fórmulas
+const wsResumen = wb.addWorksheet('Resumen Ejecutivo');
+wsResumen.tabColor('#1565C0');
+wsResumen.freeze(1, 0); // Inmovilizar fila 1
+wsResumen.setColumns([
+    { width: 28 },
+    { width: 18, num_fmt: 'DOP #,##0.00' },
+    { width: 14 }
+]);
+
+// Cabecera estilizada
+wsResumen.addRow(['Métrica Financiera', 'Monto Acumulado', 'Estado'], {
+    style: { bold: true, font_color: '#FFFFFF', background: '#1565C0', align_h: 'center' }
+});
+
+// Filas con tipos de datos reales y formatos numéricos
+wsResumen.addRow(['Ingresos Brutos', 1500000.50, 'Alcanzado']);
+wsResumen.addRow(['Costos Operativos', 620000.00, 'Controlado']);
+wsResumen.addRow([
+    'Margen Neto',
+    { formula: 'B2-B3', cached_result: 880000.50, style: { bold: true, num_fmt: 'DOP #,##0.00' } },
+    true
+]);
+
+// 2. Hoja de Datos con Tabla Nativa y Filtros Automáticos
+const wsDatos = wb.addWorksheet('Datos');
+wsDatos.tabColor('#2E7D32');
+wsDatos.addRow(['Región', 'Unidades', 'Ventas Totales']);
+wsDatos.addRow(['Norte', 1200, 450000.00]);
+wsDatos.addRow(['Sur', 850, 310000.00]);
+wsDatos.addRow(['Este', 950, 380000.00]);
+
+wsDatos.addTable({
+    range: 'A1:C4',
+    name: 'TablaVentas',
+    style: 'Medium2',
+    autofilter: true,
+    totals_row: true,
+    columns: [
+        { name: 'Región' },
+        { name: 'Unidades', total_function: 'sum' },
+        { name: 'Ventas Totales', total_function: 'sum' }
+    ]
+});
+
+// 3. Gráfico DrawingML incrustado en la hoja de Resumen vinculado a Datos
+wsResumen.addChart({
+    type: 'column',
+    title: 'Ventas por Región',
+    position: { row: 5, col: 0 },
+    size: { width: 500, height: 280 },
+    categories: { sheet: 'Datos', range: 'A2:A4' },
+    series: [
+        { name: 'Ventas 2026', sheet: 'Datos', range: 'C2:C4' }
+    ]
+});
+
+wb.save('reporte_excel_avanzado.xlsx');
+```
+
+##### C# (.NET 8, 9, 10)
+```csharp
+using FlowPdf.Fluent;
+using FlowPdf.Models;
+
+var wb = ExcelWorkbook.Create()
+    .Author("FlowPDF Enterprise")
+    .Title("Reporte Financiero");
+
+var wsResumen = wb.AddWorksheet("Resumen Ejecutivo")
+    .TabColor("#1565C0")
+    .Freeze(1, 0)
+    .SetColumns(
+        new ExcelColumnDefinition { Width = 28 },
+        new ExcelColumnDefinition { Width = 18, NumFmt = "DOP #,##0.00" },
+        new ExcelColumnDefinition { Width = 14 }
+    );
+
+wsResumen.AddRowWithOptions(
+    new object[] { "Métrica Financiera", "Monto Acumulado", "Estado" },
+    style: new ExcelStyleDefinition { Bold = true, FontColor = "#FFFFFF", Background = "#1565C0", AlignH = "center" }
+);
+
+wsResumen.AddRow("Ingresos Brutos", 1500000.50, "Alcanzado");
+wsResumen.AddRow("Costos Operativos", 620000.00, "Controlado");
+wsResumen.SetFormula("B4", "B2-B3", 880000.50, new ExcelStyleDefinition { Bold = true, NumFmt = "DOP #,##0.00" });
+
+var wsDatos = wb.AddWorksheet("Datos")
+    .TabColor("#2E7D32");
+
+wsDatos.AddRow("Región", "Unidades", "Ventas Totales");
+wsDatos.AddRow("Norte", 1200, 450000.00);
+wsDatos.AddRow("Sur", 850, 310000.00);
+wsDatos.AddRow("Este", 950, 380000.00);
+
+wsDatos.AddTable(new ExcelTableDefinition
+{
+    Range = "A1:C4",
+    Name = "TablaVentas",
+    Style = "Medium2",
+    Autofilter = true,
+    TotalsRow = true,
+    Columns = new()
+    {
+        new() { Name = "Región" },
+        new() { Name = "Unidades", TotalFunction = "sum" },
+        new() { Name = "Ventas Totales", TotalFunction = "sum" }
+    }
+});
+
+wb.Save("reporte_financiero_csharp.xlsx");
+```
+
+##### Python
+```python
+from flowpdf import ExcelWorkbook
+
+wb = ExcelWorkbook.create(author="FlowPDF Enterprise", title="Reporte Financiero")
+
+ws_resumen = wb.add_worksheet("Resumen Ejecutivo", tab_color="#1565C0", freeze_rows=1)
+ws_resumen.set_columns([
+    {"width": 28},
+    {"width": 18, "num_fmt": "DOP #,##0.00"},
+    {"width": 14}
+])
+
+header_style = {"bold": True, "font_color": "#FFFFFF", "background": "#1565C0", "align_h": "center"}
+ws_resumen.add_row(["Métrica Financiera", "Monto Acumulado", "Estado"], style=header_style)
+ws_resumen.add_row(["Ingresos Brutos", 1500000.50, "Alcanzado"])
+ws_resumen.add_row(["Costos Operativos", 620000.00, "Controlado"])
+ws_resumen.set_formula("B4", "B2-B3", cached_result=880000.50, style={"bold": True, "num_fmt": "DOP #,##0.00"})
+
+ws_datos = wb.add_worksheet("Datos", tab_color="#2E7D32")
+ws_datos.add_row(["Región", "Unidades", "Ventas Totales"])
+ws_datos.add_row(["Norte", 1200, 450000.00])
+ws_datos.add_row(["Sur", 850, 310000.00])
+ws_datos.add_row(["Este", 950, 380000.00])
+
+ws_datos.add_table({
+    "range": "A1:C4",
+    "name": "TablaVentas",
+    "style": "Medium2",
+    "autofilter": True,
+    "totals_row": True,
+    "columns": [
+        {"name": "Región"},
+        {"name": "Unidades", "total_function": "sum"},
+        {"name": "Ventas Totales", "total_function": "sum"}
+    ]
+})
+
+wb.save("reporte_excel_python.xlsx")
+```
+
+##### Java (Java 11+)
+```java
+import io.github.codepro47rd.flowpdf.ExcelWorkbook;
+import io.github.codepro47rd.flowpdf.ExcelWorksheet;
+import java.util.*;
+
+public class GenerarExcelAvanzado {
+    public static void main(String[] args) throws Exception {
+        ExcelWorkbook wb = ExcelWorkbook.create()
+            .author("FlowPDF Enterprise")
+            .title("Reporte Financiero");
+
+        ExcelWorksheet ws = wb.addWorksheet("Resumen")
+            .tabColor("#1565C0")
+            .freeze(1);
+
+        Map<String, Object> headerStyle = new LinkedHashMap<>();
+        headerStyle.put("bold", true);
+        headerStyle.put("font_color", "#FFFFFF");
+        headerStyle.put("background", "#1565C0");
+
+        ws.addRow(Arrays.asList("Indicador", "Monto DOP"), null, headerStyle);
+        ws.addRow("Ventas Brutas", 1500000.50);
+        ws.addRow("Gastos Operativos", 620000.00);
+
+        Map<String, Object> formulaStyle = new LinkedHashMap<>();
+        formulaStyle.put("bold", true);
+        formulaStyle.put("num_fmt", "DOP #,##0.00");
+        ws.setFormula("B4", "B2-B3", 880000.50, formulaStyle);
+
+        wb.save("reporte_excel_java.xlsx");
+    }
+}
+```
+
+##### PHP (PHP 8+)
+```php
+<?php
+use FlowPdf\ExcelWorkbook;
+
+$wb = ExcelWorkbook::create('Reporte Financiero', 'FlowPDF Enterprise');
+$ws = $wb->addWorksheet('Resumen')
+         ->tabColor('#1565C0')
+         ->freeze(1);
+
+$headerStyle = ['bold' => true, 'font_color' => '#FFFFFF', 'background' => '#1565C0'];
+$ws->addRow(['Indicador', 'Monto DOP'], null, $headerStyle);
+$ws->addRow(['Ventas Brutas', 1500000.50]);
+$ws->addRow(['Gastos Operativos', 620000.00]);
+$ws->setFormula('B4', 'B2-B3', 880000.50, ['bold' => true, 'num_fmt' => 'DOP #,##0.00']);
+
+$wb->save('reporte_excel_php.xlsx');
+```
+
+##### Rust AST / JSON
+```json
+{
+  "author": "FlowPDF Enterprise",
+  "title": "Reporte Financiero",
+  "sheets": [
+    {
+      "name": "Resumen Ejecutivo",
+      "tab_color": "#1565C0",
+      "freeze": { "rows": 1, "cols": 0 },
+      "columns": [
+        { "width": 28.0 },
+        { "width": 18.0, "num_fmt": "DOP #,##0.00" },
+        { "width": 14.0 }
+      ],
+      "rows": [
+        {
+          "index": 0,
+          "cells": [
+            { "value": "Métrica Financiera", "style": { "bold": true, "font_color": "#FFFFFF", "background": "#1565C0", "align_h": "center" } },
+            { "value": "Monto Acumulado", "style": { "bold": true, "font_color": "#FFFFFF", "background": "#1565C0", "align_h": "center" } },
+            { "value": "Estado", "style": { "bold": true, "font_color": "#FFFFFF", "background": "#1565C0", "align_h": "center" } }
+          ]
+        },
+        {
+          "index": 1,
+          "cells": [
+            { "value": "Ingresos Brutos" },
+            { "value": 1500000.50 },
+            { "value": "Alcanzado" }
+          ]
+        },
+        {
+          "index": 2,
+          "cells": [
+            { "value": "Costos Operativos" },
+            { "value": 620000.00 },
+            { "value": "Controlado" }
+          ]
+        },
+        {
+          "index": 3,
+          "cells": [
+            { "value": "Margen Neto" },
+            { "formula": "B2-B3", "cached_result": 880000.50, "style": { "bold": true, "num_fmt": "DOP #,##0.00" } },
+            { "value": true }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## 4. Especificación Formal del AST JSON (Esquema v2.1)
+
+Todo documento FlowPDF se puede definir mediante un payload JSON puro validado por el motor.
+
+### Esquema de Configuración de Página (`page`)
+| Clave | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `size` | `string` | `"A4"` | Nombre del tamaño estándar (`"A4"`, `"Letter"`, `"Legal"`), formato térmico POS (`"Roll80"`, `"Roll58"`, `"Roll57"`, `"80mm"`, `"58mm"`) o dimensiones personalizadas (`"80x150mm"`, `"3x8in"`). |
+| `orientation` | `string` | `"portrait"` | Orientación de página: `"portrait"` o `"landscape"`. |
+| `width` | `float` | Calculado | Ancho explícito en puntos tipográficos (`pt`). |
+| `height` | `float` | Calculado | Altura explícita en puntos tipográficos (`pt`). |
+| `auto_height` | `bool` | `false` (`true` en rollos) | Activa cálculo dinámico de altura para no desperdiciar papel en rollos térmicos continuos. |
+| `roll` | `bool` | `false` | Indica que el documento es un rollo continuo sin saltos de página convencionales. |
+| `margin` | `float` | `36.0` | Margen uniforme en puntos (`pt`). |
+| `margin_top` / `margin_bottom` / `margin_left` / `margin_right` | `float` | Heredado de `margin` | Márgenes específicos por lado. |
+
+### Ejemplo 1: Factura Comercial A4 Estándar
+```json
+{
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "margin": 36.0,
+    "margin_top": 36.0,
+    "margin_bottom": 36.0,
+    "margin_left": 36.0,
+    "margin_right": 36.0
+  },
+  "header": {
+    "type": "row",
+    "spacing": 10.0,
+    "items": [
+      {
+        "flex": 2.0,
+        "item": {
+          "type": "column",
+          "items": [
+            { "type": "text", "value": "EMPRESA MODELO S.R.L.", "style": "h2", "color": "#0066FF", "bold": true },
+            { "type": "text", "value": "RNC: 101-0000000-1 • Av. Winston Churchill #109", "style": "caption" }
+          ]
+        }
+      },
+      {
+        "flex": 1.0,
+        "item": {
+          "type": "column",
+          "items": [
+            { "type": "text", "value": "FACTURA ELECTRÓNICA", "style": "h3", "alignment": "right", "bold": true },
+            { "type": "text", "value": "e-NCF: E310000000542", "style": "caption", "alignment": "right", "color": "#0066FF" }
+          ]
+        }
+      }
+    ]
+  },
+  "content": [
+    { "type": "divider", "thickness": 1.5, "color": "#0066FF", "margin": 10.0 },
+    {
+      "type": "text",
+      "value": "Cliente: {{ cliente.nombre }} • RNC/Cédula: {{ cliente.documento }}",
+      "font_size": 11.0,
+      "bold": true
+    },
+    { "type": "spacer", "height": 10.0 },
+    {
+      "type": "table",
+      "repeat_header": true,
+      "zebra": true,
+      "header_background": "#0066FF",
+      "columns": [
+        { "title": "Descripción del Artículo", "field": "desc", "width": 240.0 },
+        { "title": "Cant.", "field": "qty", "width": 50.0 },
+        { "title": "Precio Unit.", "field": "price", "width": 100.0 },
+        { "title": "Total", "field": "total", "width": 100.0 }
+      ],
+      "data": [
+        { "desc": "Servicio de Infraestructura Cloud", "qty": "1", "price": "$ 1,200.00", "total": "$ 1,200.00" },
+        { "desc": "Mantenimiento Preventivo y Soporte", "qty": "2", "price": "$ 250.00", "total": "$ 500.00" }
+      ]
+    },
+    { "type": "spacer", "height": 15.0 },
+    {
+      "type": "row",
+      "spacing": 20.0,
+      "items": [
+        {
+          "width": 100.0,
+          "item": { "type": "qr", "value": "https://dgii.gov.do/consulta/e-cf?rnc=10100000001&encf=E310000000542", "size": 80.0 }
+        },
+        {
+          "width": 180.0,
+          "item": { "type": "barcode", "value": "E310000000542", "barcode_type": "CODE128", "height": 38.0 }
+        },
+        {
+          "flex": 1.0,
+          "item": {
+            "type": "column",
+            "items": [
+              { "type": "text", "value": "Subtotal: $ 1,700.00", "alignment": "right", "font_size": 10.0 },
+              { "type": "text", "value": "ITBIS (18%): $ 306.00", "alignment": "right", "font_size": 10.0 },
+              { "type": "text", "value": "Total a Pagar: $ 2,006.00", "alignment": "right", "style": "h3", "bold": true, "color": "#059669" }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "footer": {
+    "type": "row",
+    "items": [
+      { "item": { "type": "text", "value": "Emitido mediante FlowPDF Rust Core", "style": "caption" } },
+      { "item": { "type": "page_number", "format": "Página {page} de {total}", "alignment": "right" } }
+    ]
+  }
+}
+```
+
+### Ejemplo 2: Ticket Térmico POS 80mm con Auto-Height
+```json
+{
+  "page": {
+    "size": "Roll80",
+    "auto_height": true,
+    "margin": 10.0
+  },
+  "header": {
+    "type": "column",
+    "items": [
+      { "type": "text", "value": "FARMACIA POPULAR S.A.", "bold": true, "alignment": "center", "font_size": 11.0 },
+      { "type": "text", "value": "RNC: 101-99887-2 • Tel: (809) 555-4321", "alignment": "center", "font_size": 7.5 },
+      { "type": "divider", "thickness": 0.8, "style": "dashed", "margin": 4.0 },
+      { "type": "text", "value": "TICKET DE VENTA #004521", "bold": true, "alignment": "center", "font_size": 8.5 }
+    ]
+  },
+  "content": [
+    { "type": "divider", "thickness": 0.8, "style": "dotted", "margin": 3.0 },
+    {
+      "type": "table",
+      "font_size": 7.5,
+      "padding_y": 2.0,
+      "zebra": false,
+      "header_background": "#FFFFFF",
+      "header_color": "#000000",
+      "columns": [
+        { "title": "Cant", "field": "cant", "width": 25.0, "align": "center" },
+        { "title": "Producto", "field": "desc", "flex": 1.0 },
+        { "title": "Total", "field": "total", "width": 48.0, "align": "right" }
+      ],
+      "data": [
+        { "cant": "1", "desc": "Paracetamol 500mg 20 Tab", "total": "$ 85.00" },
+        { "cant": "1", "desc": "Alcohol Isopropílico 70% 500ml", "total": "$ 120.00" },
+        { "cant": "2", "desc": "Suero Oral Electrolitos", "total": "$ 90.00" }
+      ]
+    },
+    { "type": "divider", "thickness": 0.8, "style": "dashed", "margin": 4.0 },
+    { "type": "text", "value": "SUBTOTAL: $ 295.00", "alignment": "right", "font_size": 8.0 },
+    { "type": "text", "value": "TOTAL A PAGAR: $ 295.00", "bold": true, "alignment": "right", "font_size": 10.0 },
+    { "type": "spacer", "height": 4.0 },
+    { "type": "qr", "value": "https://dgii.gov.do/verif/TKT-004521", "size": 65.0, "alignment": "center" },
+    { "type": "barcode", "value": "004521", "barcode_type": "CODE128", "width": 130.0, "height": 28.0, "alignment": "center" }
+  ],
+  "footer": {
+    "type": "column",
+    "items": [
+      { "type": "spacer", "height": 4.0 },
+      { "type": "text", "value": "¡Gracias por preferirnos!", "bold": true, "alignment": "center", "font_size": 8.0 },
+      { "type": "text", "value": "No se aceptan devoluciones sin ticket", "alignment": "center", "font_size": 7.0 }
+    ]
+  }
+}
+```
+
+---
+
+## 5. Sistema de Plantillas y Formateadores Seguros
+
+FlowPDF implementa un motor de resolución de plantillas **cero-eval** (sin intérprete dinámico que pueda ejecutar código malicioso), garantizando seguridad total en entornos multi-inquilino.
+
+### Sintaxis de Variables
+- `{{ nombre_variable }}`: Accede a valores de primer nivel en el objeto de datos.
+- `{{ cliente.direccion.ciudad }}`: Acceso por caminos anidados con punto.
+
+### Formateadores de Datos Integrados
+- `{{ valor | currency }}`: Formatea a moneda internacional con separadores de miles y decimales (`$ 1,250.00`).
+- `{{ valor | number }}`: Formatea cantidades numéricas enteras o flotantes (`1,500,000`).
+- `{{ fecha | date }}`: Convierte estampas de tiempo ISO a fecha legible (`2026-11-17`).
+- `{{ texto | uppercase }}`: Convierte todo a mayúsculas sostenidas.
+- `{{ texto | lowercase }}`: Convierte todo a minúsculas.
+
+---
+
+## 6. Catálogo de 10 Reportes Empresariales de Producción
+
+El manual oficial establece patrones de diseño probados en producción para 10 industrias:
+
+1. **Factura Comercial y Comprobantes Fiscales (Invoices)**: Encabezado institucional, NCF, tabla con zebra striping, ITBIS desglosado, código QR de validación tributaria y código de barras del comprobante.
+2. **Estado de Cuenta Bancario (Bank Account Statements)**: Balance inicial, tabla de movimientos con créditos/débitos discriminados por color, resumen de tasas y balance de cierre.
+3. **Recibo de Nómina / Pago Salarial (Pay Slip)**: Datos del colaborador (cargo, departamento, AFP, SFS), desglose en dos columnas (Ingresos vs Deducciones de ley) y firma de recibido.
+4. **Historial Clínico y Laboratorio Médico**: Identificación del paciente, rangos de referencia normales vs resultados obtenidos, resaltado visual de valores fuera de rango y firma digital del bioanalista.
+5. **Órdenes de Compra y Cotizaciones a Proveedores**: Términos de entrega, validez de la oferta, tabla de ítems con especificaciones técnicas y condiciones de pago.
+6. **Certificados y Diplomas Académicos**: Orientación horizontal (`landscape`), margen amplio, marco ornamental con contenedor anidado, textos con tipografía serif y código QR de verificación de autenticidad.
+7. **Logística, Almacén y Control de Inventario**: Localización en pasillo/rack, SKU en código de barras Code128 para pistolas lectoras, existencias actuales y unidades despachadas.
+8. **Recibos de Caja Menor y Vales de Egreso**: Formato de media página (`size: "A5", orientation: "landscape"`), concepto del gasto, aprobaciones y monto en letras y números.
+9. **Tarjetas de Embarque, Pasajes y Boletos de Transporte**: Cupón de vuelo desmontable con línea discontinua (`Divider`), puerta de embarque en tipografía grande (`h1`), código QR con estándar IATA y datos del pasajero.
+10. **Ticket y Recibo Térmico POS (Puntos de Venta 80mm y 58mm)**: Rollo continuo de altura dinámica (`size: "Roll80"`, `auto_height: true`), divisores discontinuos o punteados (`style: "dashed"` / `"dotted"`), tabla compacta con columnas proporcionales de descripción y montos, código QR centrado para consulta fiscal DGII / SAT / AFIP / SUNAT / DIAN y código de barras Code128 para caja registradora.
+
+---
+
+## 7. Especificación de la Interfaz C ABI / FFI y Gestión de Memoria
+
+El motor exporta símbolos nativos estandarizados bajo la convención C (`extern "C"`):
+
+```c
+// Estructura de resultado retornada por el motor
+typedef struct {
+    uint8_t* data;          // Puntero en memoria RAM al buffer del PDF
+    size_t length;          // Longitud en bytes del documento generado
+    bool success;           // true si el render fue exitoso, false en caso de error
+    char* error_message;    // Mensaje descriptivo de error (NULL en caso de éxito)
+} FlowPdfResult;
+
+// 1. Renderiza a PDF desde cadenas JSON codificadas en UTF-8
+FlowPdfResult flowpdf_render_pdf(
+    const char* doc_json,
+    const char* data_json
+);
+
+// 2. Renderiza a Microsoft Excel (.xlsx) con arquitectura OpenXML y cuadrícula maestra
+FlowPdfResult flowpdf_render_xlsx(
+    const char* doc_json,
+    const char* data_json
+);
+
+// 3. Renderiza a Microsoft Word (.docx) con paridad A4 en tablas y medidas twips (dxa)
+FlowPdfResult flowpdf_render_docx(
+    const char* doc_json,
+    const char* data_json
+);
+
+// 4. Renderizado universal polimórfico ("pdf", "xlsx", "docx")
+FlowPdfResult flowpdf_render_document(
+    const char* doc_json,
+    const char* data_json,
+    const char* format
+);
+
+// 5. Libera de forma segura la memoria asignada por Rust
+void flowpdf_free_result(FlowPdfResult result);
+
+// 6. Registra una fuente TrueType (.ttf) en la memoria global del motor
+int32_t flowpdf_register_font(
+    const char* font_name,
+    const uint8_t* font_bytes,
+    size_t font_len
+);
+
+// 7. Retorna la cadena de versión oficial del motor
+const char* flowpdf_version(void);
+```
+
+### 7.1 Universalidad de Plantillas y Exportación Multi-Formato (Zero-Change Parity)
+
+Un principio arquitectónico central de FlowPDF es la **independencia total del formato de salida**:
+- **Cero cambios en la plantilla:** No tienes que modificar nombres de componentes, campos, márgenes, estilos ni tablas en tu definición JSON o Fluent API para cambiar entre PDF, Excel o Word.
+- **Mapeo geométrico automático:**
+  - **PDF:** Renderiza lienzo vectorial milimétrico con tipografía tipográfica y dibujo Bézier.
+  - **Excel (`.xlsx`):** Emplea el modelo de *Microsoft Report Builder (SSRS)*: calcula la cuadrícula maestra a partir de las columnas principales de la tabla, fusiona celdas para textos continuos (`merge_range`), asigna alturas de fila proporcionales y preserva bordes, colores y formatos numéricos sin clobbering.
+  - **Word (`.docx`):** Renderiza contenedores anidados en tablas OpenXML con anchos exactos calculados en `dxa` (vigésimos de punto) ajustados a las dimensiones del papel (ej. A4 $11906 \times 16838\text{ dxa}$).
+- **Invocación en una sola línea:**
+  - **C#:** `doc.GeneratePdf()`, `doc.GenerateXlsx()`, `doc.GenerateDocx()`, `doc.Generate("xlsx")`
+  - **TypeScript:** `FlowPdfEngine.render(doc, data, "xlsx")`, `FlowPdfEngine.renderXlsx(doc, data)`, `FlowPdfEngine.renderDocx(doc, data)`
+  - **Python:** `FlowPdfEngine.render(doc, data, "xlsx")`, `FlowPdfEngine.render_xlsx(doc, data)`, `FlowPdfEngine.render_docx(doc, data)`
+  - **PHP:** `FlowPdfEngine::renderXlsx($doc, $data)`, `FlowPdfEngine::renderDocx($doc, $data)`
+  - **HTTP/REST:** Parámetro `"format": "pdf" | "xlsx" | "docx"` en el payload JSON.
+```
+
+### Reglas de Seguridad en Memoria
+* **Propiedad de la memoria**: La memoria asignada para `data` y `error_message` pertenece al asignador de Rust.
+* **Obligatoriedad de liberación**: Toda aplicación que invoque `flowpdf_render_pdf` **DEBE** llamar a `flowpdf_free_result` una vez procesados los bytes o capturado el error para evitar fugas de memoria (*memory leaks*).
+
+---
+
+## 8. Motor Nativo de Extracción y Parsing de PDFs (Texto y Metadatos)
+
+FlowPDF integra un motor in-process de ultra-alta velocidad capaz de leer, inspeccionar y extraer el contenido textual y los metadatos de cualquier documento PDF en menos de 5 milisegundos, sin navegadores ni dependencias externas.
+
+### 8.1 Símbolos Exportados en la Interfaz C-ABI FFI
+```c
+// 1. Extrae el texto plano completo del PDF codificado en UTF-8
+FlowPdfResult flowpdf_extract_text(
+    const uint8_t* pdf_data,
+    size_t pdf_len
+);
+
+// 2. Extrae páginas, dimensiones y metadatos en un payload estructurado JSON
+FlowPdfResult flowpdf_extract_json(
+    const uint8_t* pdf_data,
+    size_t pdf_len,
+    const char* options_json
+);
+```
+
+### 8.2 Esquema JSON de Extracción Estructurada (`ExtractedDocument`)
+```json
+{
+  "page_count": 2,
+  "metadata": {
+    "title": "Factura Comercial E310000000542",
+    "author": "EMPRESA MODELO S.R.L.",
+    "subject": "Comprobante Fiscal Electrónico",
+    "keywords": "factura, itbis, ncf",
+    "creator": "FlowPDF Rust Core",
+    "producer": "FlowPDF",
+    "creation_date": "D:20261117120000",
+    "modification_date": null
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "width": 595.28,
+      "height": 841.89,
+      "text": "EMPRESA MODELO S.R.L.\nRNC: 101-0000000-1\nSubtotal: $ 1,700.00\nTotal: $ 2,006.00"
+    }
+  ],
+  "full_text": "EMPRESA MODELO S.R.L.\nRNC: 101-0000000-1\n..."
+}
+```
+
+### 8.3 Ejemplos de Extracción de PDF en los 6 Lenguajes
+
+#### C# (.NET 8, 9, 10)
+```csharp
+using System;
+using System.IO;
+using FlowPdf.Fluent;
+
+byte[] pdfBytes = File.ReadAllBytes("factura.pdf");
+
+// 1. Extracción de texto plano directo
+string texto = ReportDocument.ExtractText(pdfBytes);
+Console.WriteLine(texto);
+
+// 2. Extracción de metadatos y estructura JSON
+string jsonEstructurado = ReportDocument.ExtractJson(pdfBytes);
+Console.WriteLine(jsonEstructurado);
+```
+
+#### TypeScript / JavaScript (Node.js & Bun)
+```typescript
+import { ReportDocument, FlowPdfEngine } from "flowpdf";
+import * as fs from "fs";
+
+const pdfBuffer = fs.readFileSync("factura.pdf");
+
+// 1. Extracción de texto plano
+const texto = ReportDocument.extractText(pdfBuffer);
+console.log(texto);
+
+// 2. Extracción estructurada (objeto JS)
+const docData = ReportDocument.extractDocument(pdfBuffer);
+console.log(`Páginas: ${docData.page_count}, Título: ${docData.metadata?.title}`);
+```
+
+#### Java (Java 11+)
+```java
+import io.github.codepro47rd.flowpdf.ReportDocument;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+public class ExtraccionPdf {
+    public static void main(String[] args) throws Exception {
+        byte[] pdfBytes = Files.readAllBytes(Paths.get("factura.pdf"));
+
+        // 1. Extracción de texto plano
+        String texto = ReportDocument.extractText(pdfBytes);
+        System.out.println(texto);
+
+        // 2. Extracción en JSON estructurado
+        String json = ReportDocument.extractJson(pdfBytes, null);
+        System.out.println(json);
+    }
+}
+```
+
+#### PHP (PHP 8.0+)
+```php
+<?php
+require_once __DIR__ . '/vendor/autoload.php';
+use FlowPdf\ReportDocument;
+
+$pdfBytes = file_get_contents("factura.pdf");
+
+// 1. Extracción de texto plano
+$texto = ReportDocument::extractText($pdfBytes);
+echo $texto;
+
+// 2. Extracción de array estructurado con metadatos
+$docData = ReportDocument::extractDocument($pdfBytes);
+echo "Total Páginas: " . $docData['page_count'];
+```
+
+#### Python (Python 3.9+)
+```python
+import flowpdf
+from flowpdf import ReportDocument
+
+with open("factura.pdf", "rb") as f:
+    pdf_bytes = f.read()
+
+# 1. Extracción rápida de texto
+texto = flowpdf.extract_text(pdf_bytes)
+print(texto)
+
+# 2. Extracción estructurada de diccionario
+datos = flowpdf.extract_document(pdf_bytes)
+print(f"Páginas: {datos['page_count']}")
+for pagina in datos['pages']:
+    print(f"Página #{pagina['page_number']} ({pagina['width']}x{pagina['height']} pt)")
+```
+
+#### Rust Puro
+```rust
+use flowpdf::extractor::{PdfExtractor, ExtractOptions};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let pdf_bytes = std::fs::read("factura.pdf")?;
+
+    // 1. Extracción de texto plano
+    let texto = PdfExtractor::extract_text(&pdf_bytes)?;
+    println!("{}", texto);
+
+    // 2. Extracción estructurada con metadatos y dimensiones
+    let doc = PdfExtractor::extract_document(&pdf_bytes, None)?;
+    println!("Páginas: {}, Título: {:?}", doc.page_count, doc.metadata.title);
+
+    Ok(())
+}
+```
+
+---
+
+## 9. Motor WebAssembly (Wasm) de Ejecución en Navegador (Client-Side Rendering)
+
+FlowPDF compila a `wasm32-unknown-unknown` produciendo un binario standalone (`flowpdf.wasm`, 927 KB) que ejecuta el motor de composición, gráficos vectoriales y extracción de texto directamente en navegadores web en menos de 10 milisegundos sin backend.
+
+### 9.1 Símbolos Exportados en WebAssembly
+```c
+// Gestión de Memoria en el Heap de Wasm
+uint8_t* flowpdf_wasm_alloc(size_t size);
+void flowpdf_wasm_dealloc(uint8_t* ptr, size_t size);
+
+// Renderizado directo de AST JSON a PDF (retorna puntero y longitud empaquetados en uint64_t)
+uint64_t flowpdf_wasm_render(const uint8_t* json_ptr, size_t json_len);
+
+// Extracción de texto plano en Wasm
+uint64_t flowpdf_wasm_extract_text(const uint8_t* pdf_ptr, size_t pdf_len);
+
+// Registro de fuente TrueType (.ttf) en Wasm
+int32_t flowpdf_wasm_register_font(
+    const uint8_t* name_ptr, size_t name_len,
+    const uint8_t* font_ptr, size_t font_len
+);
+```
+
+### 9.2 Integración en JavaScript / Navegador
+```javascript
+import { FlowPdfWasm } from './flowpdf-wasm.js';
+
+const rf = new FlowPdfWasm();
+await rf.init('flowpdf.wasm');
+
+// 1. Renderizado en memoria en ~8 ms
+const pdfBytes = rf.renderPdf({
+  page: { size: "A4", margin: 25 },
+  content: [
+    { type: "text", value: "Generado en WebAssembly en 8ms!", font_size: 16, bold: true },
+    {
+      type: "chart",
+      chart_type: "bar",
+      title: "Ventas Trimestrales",
+      height: 160,
+      categories: ["Q1", "Q2", "Q3", "Q4"],
+      series: [{ name: "Cloud", values: [35, 48, 62, 79], color: "#0066FF" }]
+    }
+  ]
+});
+
+// 2. Visualización inmediata en un <iframe>
+const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+document.getElementById('pdfViewer').src = URL.createObjectURL(blob);
+```
+
+---
+
+## 10. Implementación Completa de Casos de Producción por Lenguaje
+
+### 10.1 C# (.NET 8, 9, 10)
+**Paquete**: [NuGet `FlowPDF`](https://www.nuget.org/packages/FlowPDF)  
+**Instalación**: `dotnet add package FlowPDF`
+
+```csharp
+using System.IO;
+using FlowPdf;
+
+// Composición fluida fuertemente tipada
+var doc = ReportDocument.Create(page => page.Size("A4").Margin(36))
+    .Header(h => h.Text("Reporte Financiero Corporativo")
+                  .FontSize(18)
+                  .Bold()
+                  .Color("#0066FF"))
+    .Content(c => {
+        c.Text("Soporte nativo para acentos: á, é, í, ó, ú, ñ, Ñ, ¿, ¡, €").FontSize(11);
+        c.Spacer(10);
+        c.Table(t => {
+            t.RepeatHeader();
+            t.Columns(cols => {
+                cols.Add("Concepto", width: 220);
+                cols.Add("Cantidad", width: 60);
+                cols.Add("Precio Unitario", width: 100);
+                cols.Add("Total", width: 100);
+            });
+            t.AddRow("Servidor Rust Dedicado", "1", "$ 450.00", "$ 450.00");
+            t.AddRow("Licencia FlowPDF", "1", "$ 999.00", "$ 999.00");
+        });
+        c.Spacer(15);
+        c.Row(r => {
+            r.AddQr("https://example.com/verify/2026", size: 65);
+            r.AddBarcode("FAC2026-9901", format: "CODE128", height: 35);
+        });
+    })
+    .Footer(f => f.Text("Página 1 de 1").Alignment(HorizontalAlignment.Center));
+
+// Generación in-process (~25 ms)
+byte[] pdfBytes = doc.GeneratePdf();
+File.WriteAllBytes("reporte_csharp.pdf", pdfBytes);
+```
+
+### 10.2 TypeScript / JavaScript (Node.js & Bun)
+**Paquete**: [npm `flowpdf`](https://www.npmjs.com/package/flowpdf)  
+**Instalación**: `npm install flowpdf`
+
+```typescript
+import { ReportDocument } from "flowpdf";
+import * as fs from "fs";
+
+const doc = ReportDocument.create({ size: "A4", margin: 36 })
+  .header(h => h.text("Factura TypeScript / Bun", { fontSize: 18, bold: true, color: "#0066FF" }))
+  .content(c => {
+    c.text("Generado en 20 ms con tipado completo", { fontSize: 11 });
+    c.spacer(10);
+    c.table({
+      repeatHeader: true,
+      columns: [
+        { title: "Ítem", width: 220 },
+        { title: "Total", width: 100 }
+      ],
+      data: [
+        { "Ítem": "Suscripción Enterprise", "Total": "$ 1,200.00" }
+      ]
+    });
+    c.qr("https://example.com", { size: 65 });
+  });
+
+const pdfBuffer: Buffer = doc.generatePdf();
+fs.writeFileSync("factura_ts.pdf", pdfBuffer);
+```
+
+### 10.3 Java (Java 11+)
+**Paquete**: [Maven Central `io.github.codepro47rd:flowpdf`](https://central.sonatype.com/artifact/io.github.codepro47rd/flowpdf)  
+**Instalación**: Maven: `io.github.codepro47rd:flowpdf:1.0.0`
+
+```java
+import io.github.codepro47rd.flowpdf.ReportDocument;
+import java.io.FileOutputStream;
+
+public class GenerarReporte {
+    public static void main(String[] args) throws Exception {
+        ReportDocument doc = ReportDocument.create(page -> page.size("A4").margin(36.0f))
+            .header(h -> h.text("Factura Empresarial Java")
+                          .fontSize(18.0f)
+                          .bold(true)
+                          .color("#0066FF"))
+            .content(c -> {
+                c.text("Ejecución mediante JNA embebido en el JAR.").fontSize(11.0f);
+                c.spacer(10.0f);
+                c.table(t -> {
+                    t.repeatHeader(true);
+                    t.addColumn("Servicio", 240.0f);
+                    t.addColumn("Subtotal", 100.0f);
+                    t.addRow("Consultoría Cloud", "$ 1,500.00");
+                });
+                c.qr("https://example.com", 70.0f);
+            });
+
+        byte[] pdf = doc.generatePdf();
+        try (FileOutputStream out = new FileOutputStream("factura_java.pdf")) {
+            out.write(pdf);
+        }
+    }
+}
+```
+
+### 10.4 PHP (PHP 8.0+)
+**Paquete**: [Packagist `codepro47rd/flowpdf`](https://packagist.org/packages/codepro47rd/flowpdf)  
+**Requisito**: Habilitar `extension=ffi` en `php.ini`.
+
+```php
+<?php
+require_once __DIR__ . '/vendor/autoload.php';
+use FlowPdf\ReportDocument;
+
+$doc = ReportDocument::create(['size' => 'A4', 'margin' => 36])
+    ->header(function($h) {
+        $h->text("Factura Comercial PHP")
+          ->fontSize(18)
+          ->bold(true)
+          ->color("#0066FF");
+    })
+    ->content(function($c) {
+        $c->text("Comprobante con caracteres especiales en español: á, é, í, ó, ú, ñ.");
+        $c->spacer(10);
+        $c->table([
+            'repeatHeader' => true,
+            'columns' => [
+                ['title' => 'Producto', 'width' => 220],
+                ['title' => 'Monto', 'width' => 100]
+            ],
+            'rows' => [
+                ['Plan Anual FlowPDF', '$ 999.00']
+            ]
+        ]);
+        $c->qr("https://example.com", 65);
+    });
+
+$pdf = $doc->generatePdf();
+file_put_contents("factura_php.pdf", $pdf);
+```
+
+### 10.5 Python (Python 3.9+)
+**Paquete**: [PyPI `flowpdf`](https://pypi.org/project/flowpdf/)  
+**Instalación**: `pip install flowpdf`
+
+```python
+from flowpdf import ReportDocument
+
+doc = (
+    ReportDocument.create(size="A4", margin=36)
+    .header(lambda h: h.text("Factura Python", font_size=18, bold=True, color="#0066FF"))
+    .content(lambda c: [
+        c.text("Generado in-process vía ctypes en 25ms."),
+        c.spacer(height=10),
+        c.table(
+            columns=[{"title": "Ítem", "width": 200}, {"title": "Precio", "width": 100}],
+            rows=[["Licencia Rust", "$ 999.00"]],
+            repeat_header=True
+        ),
+        c.qr("https://example.com", size=60)
+    ])
+)
+
+with open("factura_python.pdf", "wb") as f:
+    f.write(doc.generate_pdf())
+```
+
+### 10.6 Rust Puro
+```rust
+use flowpdf::ast::DocumentDefinitionAst;
+use flowpdf::pdf_engine::PdfEngine;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let json_template = r#"{
+        "page": { "size": "A4", "margin": 36.0 },
+        "content": [
+            { "type": "text", "value": "Reporte Nativo en Rust", "font_size": 18.0, "bold": true },
+            { "type": "text", "value": "Acentos y símbolos: á, é, í, ó, ú, ñ, €" },
+            { "type": "qr", "value": "https://example.com", "size": 65.0 }
+        ]
+    }"#;
+
+    let ast: DocumentDefinitionAst = serde_json::from_str(json_template)?;
+    let engine = PdfEngine::new();
+    let pdf_bytes = engine.render(&ast, None)?;
+
+    std::fs::write("salida_rust.pdf", pdf_bytes)?;
+    Ok(())
+}
+```
+
+---
+
+## 11. Guía de Compilación, Despliegue y Empaquetado
+
+### Compilación desde el Código Fuente
+```bash
+# Compilación para la plataforma actual (Windows/Linux/macOS)
+cargo build --release
+
+# Ejecutar las 8 pruebas de integración
+cargo test
+```
+
+### Artefactos Generados en `target/release/`
+- Windows: `flowpdf.dll` y `flowpdf.lib`
+- Linux: `libflowpdf.so` y `libflowpdf.a`
+- macOS: `libflowpdf.dylib`
+
+### Compilación Cruzada para Linux desde Windows con Docker
+```bash
+docker run --rm -v ${PWD}:/usr/src/flowpdf -w /usr/src/flowpdf rust:1-alpine cargo build --release
+```
+
+---
+
+## 12. Matriz de Resolución de Problemas (Troubleshooting)
+
+| Síntoma / Error | Causa Probable | Solución Oficial |
+| :--- | :--- | :--- |
+| `DllNotFoundException` en C# | El binario `.dll` o `.so` no se encuentra en el directorio de ejecución. | Asegurarse de compilar con el paquete NuGet oficial o copiar `runtimes/win-x64/native/flowpdf_native.dll` junto al ejecutable. |
+| Caracteres españoles corruptos (símbolos raros) | Uso de codificación ASCII estándar en lugar de WinAnsi CP1252. | El motor codifica automáticamente a secuencias hexadecimales ISO 32000-1 (`\E1` para `á`, `\F1` para `ñ`). Pasar cadenas UTF-8 estándar. |
+| Fuga de memoria progresiva en servidores | La aplicación no invoca `flowpdf_free_result`. | En lenguajes FFI, llamar siempre a `flowpdf_free_result(result)` en un bloque `finally` o destructores de clase. |
+| Filas de tabla cortadas entre páginas | El componente padre no permite división de flujo. | La tabla maneja la división automática por defecto. Evitar envolver tablas grandes dentro de contenedores con altura fija (`height`). |
+| `FFI extension not enabled` en PHP | La extensión FFI viene deshabilitada por defecto en PHP. | Editar `php.ini` y configurar `extension=ffi` y `ffi.enable=true`. |
+| Error al cargar librerías en Linux Alpine | Ausencia de `glibc` en imágenes basadas en `musl`. | Compilar el crate con target `x86_64-unknown-linux-musl` o instalar paquetes de compatibilidad gcompat en Alpine (`apk add gcompat`). |

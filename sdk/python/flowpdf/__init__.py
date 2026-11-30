@@ -14,6 +14,7 @@ from .builder import (
     ContainerBuilder,
     TextBuilder,
 )
+from .excel import ExcelWorkbook, ExcelWorksheet
 from .client import FlowPdfClient
 from .response import ReportResponse
 from .exceptions import (
@@ -49,6 +50,8 @@ __all__ = [
     "TableColumnBuilder",
     "ContainerBuilder",
     "TextBuilder",
+    "ExcelWorkbook",
+    "ExcelWorksheet",
     # Remote HTTP Client
     "FlowPdfClient",
     "ReportResponse",

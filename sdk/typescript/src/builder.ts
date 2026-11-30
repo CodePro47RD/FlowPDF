@@ -3,6 +3,7 @@ import {
     BarcodeComponent,
     BarcodeType,
     ChartComponent,
+    ChartItem,
     ChartType,
     ColumnComponent,
     ContainerComponent,
@@ -392,20 +393,37 @@ export class ColumnBuilder {
     chart(type: ChartType, options: {
         title?: string;
         labels?: string[];
-        values?: number[];
+        categories?: string[];
+        values?: number[] | number[][] | ChartItem[];
         series?: Array<{ name: string; values: number[]; color?: string }>;
         width?: number;
         height?: number;
         colors?: string[];
         theme?: 'light' | 'dark';
         donut?: boolean;
+        showLegend?: boolean;
+        showGrid?: boolean;
+        showValues?: boolean;
+        show_legend?: boolean;
+        show_grid?: boolean;
+        show_values?: boolean;
     }): this {
         this._column.items.push({
             type: 'chart',
             chart_type: type,
             width: options.width ?? 400,
             height: options.height ?? 200,
-            ...options
+            title: options.title,
+            labels: options.labels,
+            categories: options.categories,
+            values: options.values,
+            series: options.series,
+            colors: options.colors,
+            theme: options.theme,
+            donut: options.donut,
+            show_legend: options.showLegend ?? options.show_legend,
+            show_grid: options.showGrid ?? options.show_grid,
+            show_values: options.showValues ?? options.show_values,
         });
         return this;
     }

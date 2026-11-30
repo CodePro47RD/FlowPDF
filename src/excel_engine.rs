@@ -606,15 +606,51 @@ impl ExcelEngine {
                                         .map_err(|e| e.to_string())?;
                                 }
                             }
-                            _ => {
-                                let str_val = field_val.map(|v| match v {
-                                    Value::String(s) => s.clone(),
-                                    _ => v.to_string(),
-                                }).unwrap_or_default();
-                                let clean_val = clean_cell_text(&str_val);
-
-                                worksheet.write_string_with_format(row, col_u16, &clean_val, &cell_fmt)
-                                    .map_err(|e| e.to_string())?;
+                            Some(custom_fmt) => {
+                                cell_fmt = cell_fmt.set_num_format(custom_fmt);
+                                if let Some(n) = field_val.and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse::<f64>().ok()))) {
+                                    worksheet.write_number_with_format(row, col_u16, n, &cell_fmt)
+                                        .map_err(|e| e.to_string())?;
+                                } else {
+                                    let str_val = field_val.map(|v| match v {
+                                        Value::String(s) => s.clone(),
+                                        _ => v.to_string(),
+                                    }).unwrap_or_default();
+                                    let clean_val = clean_cell_text(&str_val);
+                                    worksheet.write_string_with_format(row, col_u16, &clean_val, &cell_fmt)
+                                        .map_err(|e| e.to_string())?;
+                                }
+                            }
+                            None => {
+                                match field_val {
+                                    Some(Value::Number(n)) => {
+                                        if let Some(f) = n.as_f64() {
+                                            worksheet.write_number_with_format(row, col_u16, f, &cell_fmt)
+                                                .map_err(|e| e.to_string())?;
+                                        } else {
+                                            let s = n.to_string();
+                                            worksheet.write_string_with_format(row, col_u16, &clean_cell_text(&s), &cell_fmt)
+                                                .map_err(|e| e.to_string())?;
+                                        }
+                                    }
+                                    Some(Value::Bool(b)) => {
+                                        worksheet.write_boolean_with_format(row, col_u16, *b, &cell_fmt)
+                                            .map_err(|e| e.to_string())?;
+                                    }
+                                    Some(Value::String(s)) => {
+                                        worksheet.write_string_with_format(row, col_u16, &clean_cell_text(s), &cell_fmt)
+                                            .map_err(|e| e.to_string())?;
+                                    }
+                                    Some(v) => {
+                                        let s = clean_cell_text(&v.to_string());
+                                        worksheet.write_string_with_format(row, col_u16, &s, &cell_fmt)
+                                            .map_err(|e| e.to_string())?;
+                                    }
+                                    None => {
+                                        worksheet.write_string_with_format(row, col_u16, "", &cell_fmt)
+                                            .map_err(|e| e.to_string())?;
+                                    }
+                                }
                             }
                         }
                     }

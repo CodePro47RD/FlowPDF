@@ -96,6 +96,27 @@ pub unsafe extern "C" fn flowpdf_render_xlsx(
     doc_json_ptr: *const c_char,
     data_json_ptr: *const c_char,
 ) -> FlowPdfResult {
+    if doc_json_ptr.is_null() {
+        return FlowPdfResult::error("document_json pointer is null");
+    }
+
+    let doc_str = match CStr::from_ptr(doc_json_ptr).to_str() {
+        Ok(s) => s,
+        Err(e) => return FlowPdfResult::error(&format!("Invalid UTF-8 in document JSON: {}", e)),
+    };
+
+    // 1. Si es un ExcelWorkbookAst estructurado (contiene "sheets" o deserializa como tal)
+    if let Ok(wb_ast) = serde_json::from_str::<crate::excel::ExcelWorkbookAst>(doc_str) {
+        if !wb_ast.sheets.is_empty() {
+            let engine = crate::excel::ExcelWorkbookEngine::new();
+            return match engine.render(&wb_ast) {
+                Ok(bytes) => FlowPdfResult::success(bytes),
+                Err(err) => FlowPdfResult::error(&format!("Render Excel error: {}", err)),
+            };
+        }
+    }
+
+    // 2. Si es un DocumentDefinitionAst clásico
     let (doc_ast, data_val) = match parse_inputs(doc_json_ptr, data_json_ptr) {
         Ok(pair) => pair,
         Err(res) => return res,
@@ -103,6 +124,31 @@ pub unsafe extern "C" fn flowpdf_render_xlsx(
 
     let engine = ExcelEngine::new();
     match engine.render(&doc_ast, data_val.as_ref()) {
+        Ok(bytes) => FlowPdfResult::success(bytes),
+        Err(err) => FlowPdfResult::error(&format!("Render Excel error: {}", err)),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn flowpdf_render_excel_workbook(
+    workbook_json_ptr: *const c_char,
+) -> FlowPdfResult {
+    if workbook_json_ptr.is_null() {
+        return FlowPdfResult::error("workbook_json pointer is null");
+    }
+
+    let wb_str = match CStr::from_ptr(workbook_json_ptr).to_str() {
+        Ok(s) => s,
+        Err(e) => return FlowPdfResult::error(&format!("Invalid UTF-8 in workbook JSON: {}", e)),
+    };
+
+    let wb_ast: crate::excel::ExcelWorkbookAst = match serde_json::from_str(wb_str) {
+        Ok(ast) => ast,
+        Err(e) => return FlowPdfResult::error(&format!("Failed to parse Excel workbook AST: {}", e)),
+    };
+
+    let engine = crate::excel::ExcelWorkbookEngine::new();
+    match engine.render(&wb_ast) {
         Ok(bytes) => FlowPdfResult::success(bytes),
         Err(err) => FlowPdfResult::error(&format!("Render Excel error: {}", err)),
     }

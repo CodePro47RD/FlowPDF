@@ -64,6 +64,21 @@ pub unsafe extern "C" fn flowpdf_wasm_render_xlsx(json_ptr: *const u8, json_len:
         Err(_) => return 0,
     };
 
+    // 1. Si es un ExcelWorkbookAst
+    if let Ok(wb_ast) = serde_json::from_str::<crate::excel::ExcelWorkbookAst>(json_str) {
+        if !wb_ast.sheets.is_empty() {
+            let engine = crate::excel::ExcelWorkbookEngine::new();
+            if let Ok(bytes) = engine.render(&wb_ast) {
+                let len = bytes.len();
+                let mut boxed = bytes.into_boxed_slice();
+                let ptr = boxed.as_mut_ptr();
+                std::mem::forget(boxed);
+                return ((ptr as u64) << 32) | (len as u64);
+            }
+        }
+    }
+
+    // 2. Si es un DocumentDefinitionAst clásico
     let doc_ast: DocumentDefinitionAst = match serde_json::from_str(json_str) {
         Ok(ast) => ast,
         Err(_) => return 0,

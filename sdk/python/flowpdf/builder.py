@@ -526,13 +526,17 @@ class ColumnBuilder:
         chart_type: str = "bar",
         title: Optional[str] = None,
         labels: Optional[list] = None,
-        values: Optional[list] = None,
+        categories: Optional[list] = None,
+        values: Optional[Any] = None,
         series: Optional[list] = None,
         width: float = 400.0,
         height: float = 200.0,
         colors: Optional[list] = None,
         theme: str = "light",
         donut: bool = False,
+        show_legend: Optional[bool] = None,
+        show_grid: Optional[bool] = None,
+        show_values: Optional[bool] = None,
     ) -> ColumnBuilder:
         c: Dict[str, Any] = {
             "type": "chart",
@@ -546,12 +550,20 @@ class ColumnBuilder:
             c["title"] = title
         if labels is not None:
             c["labels"] = labels
+        if categories is not None:
+            c["categories"] = categories
         if values is not None:
             c["values"] = values
         if series is not None:
             c["series"] = series
         if colors is not None:
             c["colors"] = colors
+        if show_legend is not None:
+            c["show_legend"] = show_legend
+        if show_grid is not None:
+            c["show_grid"] = show_grid
+        if show_values is not None:
+            c["show_values"] = show_values
         self._column["items"].append(c)
         return self
 

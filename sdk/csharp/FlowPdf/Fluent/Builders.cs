@@ -452,13 +452,27 @@ namespace FlowPdf.Fluent
 
         public ChartBuilder Title(string title) { _chart.Title = title; return this; }
         public ChartBuilder Labels(params string[] labels) { _chart.Labels = new List<string>(labels); return this; }
+        public ChartBuilder Categories(params string[] categories) { _chart.Categories = new List<string>(categories); return this; }
         public ChartBuilder Values(params double[] values) { _chart.Values = new List<double>(values); return this; }
+        public ChartBuilder Values(IEnumerable<double> values) { _chart.Values = new List<double>(values); return this; }
+        public ChartBuilder Values(IEnumerable<ChartItem> items) { _chart.Values = new List<ChartItem>(items); return this; }
+        public ChartBuilder Series(params ChartSeriesItem[] series) { _chart.Series = new List<ChartSeriesItem>(series); return this; }
+        public ChartBuilder Series(string name, IEnumerable<double> values, string? color = null)
+        {
+            var list = _chart.Series as List<ChartSeriesItem> ?? new List<ChartSeriesItem>();
+            list.Add(new ChartSeriesItem(name, values, color));
+            _chart.Series = list;
+            return this;
+        }
         public ChartBuilder Size(double width, double height) { _chart.Width = width; _chart.Height = height; return this; }
         public ChartBuilder Colors(params string[] colors) { _chart.Colors = new List<string>(colors); return this; }
         public ChartBuilder Theme(string theme) { _chart.Theme = theme; return this; }
         public ChartBuilder Light() => Theme("light");
         public ChartBuilder Dark() => Theme("dark");
         public ChartBuilder Donut(bool donut = true) { _chart.Donut = donut; return this; }
+        public ChartBuilder ShowLegend(bool show = true) { _chart.ShowLegend = show; return this; }
+        public ChartBuilder ShowGrid(bool show = true) { _chart.ShowGrid = show; return this; }
+        public ChartBuilder ShowValues(bool show = true) { _chart.ShowValues = show; return this; }
 
         public ChartComponent Build() => _chart;
     }

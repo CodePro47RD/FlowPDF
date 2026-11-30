@@ -28,6 +28,7 @@
    - [3.14 Custom Fonts (Fuentes TrueType / OpenType .ttf Personalizadas)](#314-custom-fonts-fuentes-truetype--opentype-ttf-personalizadas)
    - [3.15 Watermark (Marcas de Agua en Texto Flotante)](#315-watermark-marcas-de-agua-en-texto-flotante)
    - [3.16 Impresoras Térmicas POS y Rollos Continuos (80mm y 58mm)](#316-impresoras-térmicas-pos-y-rollos-continuos-80mm-y-58mm)
+   - [3.17 Sistema Avanzado de Generación de Excel (XLSX) con Paridad ExcelJS](#317-sistema-avanzado-de-generación-de-excel-xlsx-con-paridad-exceljs)
 4. [Especificación Formal del AST JSON (Esquema v2.1)](#4-especificación-formal-del-ast-json-esquema-v20)
 5. [Sistema de Plantillas y Formateadores Seguros](#5-sistema-de-plantillas-y-formateadores-seguros)
 6. [Catálogo de 10 Reportes Empresariales de Producción](#6-catálogo-de-10-reportes-empresariales-de-producción)
@@ -1076,40 +1077,144 @@ En un `Container` con ancho o alto explícito mayor que su contenido hijo, la pr
 
 ### 3.13 Chart (Gráficos Estadísticos Vectoriales Nativos)
 
-Genera gráficos estadísticos trazados matemáticamente en vectores puros (PostScript nativo `re`, `m`, `l`, `f`, `S`) sin depender de canvas de navegador ni imágenes rasterizadas PNG de 300 DPI. Cero pixelado al imprimir y escala infinita con soporte integral para **temas Light y Dark**.
+Genera gráficos estadísticos trazados matemáticamente en vectores puros (operadores nativos de PDF: `re`, `m`, `l`, `c`, `PolygonFill`, `CircleFill`, `CircleStroke`) sin depender de canvas de navegador ni imágenes rasterizadas PNG. Cero pixelado al imprimir y escala infinita con soporte integral para **temas Light y Dark**.
+
+#### Geometría Vectorial y Normalización de Datos
+* **Soporte Completo de `values` y `series`**: FlowPDF no descarta ninguna de las dos propiedades. Si el usuario suministra `values`, sus datos se normalizan y renderizan directamente. Si suministra `series`, se interpretan con sus nombres y colores. Si suministra ambas, se combinan armoniosamente sin pérdida de información.
+* **Estructuras de `values` Soportadas**:
+  1. *Lista numérica plana*: `[45.0, 25.0, 30.0]` (para gráficos de dona, pastel o barra simple).
+  2. *Matriz anidada*: `[[10.0, 20.0], [30.0, 40.0]]` (convertida automáticamente en múltiples series).
+  3. *Objetos de elementos*: `[{"label": "Ventas", "value": 50000, "color": "#1E88E5"}]`.
+* **Gráficos Circulares (Donut y Pie)**:
+  - Trazado de sectores anulares poligonales exactos (`PolygonFill`).
+  - Agujero interior circular con Bézier suave y líneas de corte limpias (sin agujeros cuadrados ni solapes).
+  - Distribución matemática de porcentajes mediante el método de mayor resto (Largest Remainder Method, Hamilton) garantizando que la suma total sea exactamente 100.0%.
+  - Muestra el monto total en el centro de la dona con tipografía proporcional.
+* **Gráficos Cartesianos (Bar, Line, Area)**:
+  - Barras proporcionales con escala NiceScale inteligente que incluye números negativos y el cero.
+  - Líneas de tendencia continuas con marcadores circulares (`CircleFill`).
+  - Gráficos de Área con relleno poligonal cerrado bajo la curva con mezcla cromática suave.
 
 #### Tipos de Gráficos Soportados
-* `"bar"`: Gráficos de barras verticales u horizontales (simples o agrupadas por series).
+* `"bar"` / `"column"`: Gráficos de barras verticales u horizontales (simples o agrupadas por series).
 * `"line"`: Líneas de tendencia continuas con marcadores en cada punto de datos.
 * `"area"`: Gráficos de área sombreada bajo la curva con gradiente de transparencia.
-* `"pie"`: Gráficos de pastel circulares con aproximación Bézier y porcentajes.
-* `"donut"`: Gráficos de dona con radio interior configurable y leyendas calculadas.
+* `"pie"`: Gráficos de pastel circulares con porcentajes exactos calculados.
+* `"donut"`: Gráficos de dona con radio interior configurable, total central y leyendas.
 
 #### Tabla de Propiedades
 | Propiedad | Clave AST | Tipo | Por Defecto | Descripción |
 | :--- | :--- | :--- | :--- | :--- |
-| `chart_type` | `chart_type` | `string` | `"bar"` | Tipo de gráfico: `"bar"`, `"line"`, `"area"`, `"pie"`, `"donut"`. |
+| `chart_type` | `chart_type` | `string` | `"bar"` | Tipo de gráfico: `"bar"`, `"column"`, `"line"`, `"area"`, `"pie"`, `"donut"`. |
 | `title` | `title` | `string` | `null` | Título superior del gráfico. |
 | `width` | `width` | `float` | `available_w` | Ancho del gráfico en puntos tipográficos. |
 | `height` | `height` | `float` | `180.0` | Altura total del gráfico. |
-| `categories` | `categories` | `array<string>` | `[]` | Etiquetas del eje X (ej. `["Q1", "Q2", "Q3", "Q4"]`). |
-| `series` | `series` | `array<object>` | *(Requerido)* | Series de datos con `name`, `values` (`float[]`) y `color` hex opcional. |
+| `labels` / `categories` | `labels` / `categories` | `array<string>` | `[]` | Etiquetas de los sectores o categorías del eje X. |
+| `values` | `values` | `array<number>` \| `array<array<number>>` \| `array<object>` | `null` | Datos directos del gráfico (números, matriz o items con `{label, value, color}`). |
+| `series` | `series` | `array<object>` | `null` | Series de datos con `name`, `values` (`float[]`) y `color` hex opcional. |
+| `colors` | `colors` | `array<string>` | `[]` | Paleta de colores hexadecimales para asignar a los sectores o barras. |
+| `donut` | `donut` | `bool` | `false` | Activa la visualización de dona en gráficos circulares. |
 | `theme` | `theme` | `string` | `"light"` | Tema visual del gráfico: `"light"` (fondo claro) o `"dark"` (fondo azul marino). |
-| `show_legend` | `show_legend` | `bool` | `true` | Muestra la leyenda de series con indicadores de color y nombres/porcentajes. |
+| `show_legend` | `show_legend` | `bool` | `true` | Muestra la leyenda con indicadores de color y nombres/porcentajes. |
 | `show_grid` | `show_grid` | `bool` | `true` | Dibuja líneas de cuadrícula y etiquetas numéricas en el eje Y. |
-| `show_values` | `show_values` | `bool` | `true` | Muestra las cifras numéricas sobre cada barra o punto. |
+| `show_values` | `show_values` | `bool` | `true` | Muestra las cifras numéricas sobre cada sector, barra o marcador. |
 
 #### Ejemplos en Todos los Lenguajes
+
+##### Caso 1: Gráfico Donut con `values` y `labels` (Distribución de Ventas)
+
+```csharp
+// C# (.NET)
+c.Chart("donut", chart => chart
+    .Title("Participación por Región")
+    .Height(200)
+    .Labels("Zona Norte", "Zona Sur", "Zona Este")
+    .Values(45.0, 25.0, 30.0)
+    .Colors("#1E88E5", "#43A047", "#FB8C00")
+    .ShowValues(true)
+    .ShowLegend(true)
+);
+```
+
+```typescript
+// TypeScript
+c.chart('donut', {
+    title: 'Participación por Región',
+    height: 200,
+    labels: ['Zona Norte', 'Zona Sur', 'Zona Este'],
+    values: [45, 25, 30],
+    colors: ['#1E88E5', '#43A047', '#FB8C00'],
+    show_values: true,
+    show_legend: true
+});
+```
+
+```python
+# Python
+c.chart(
+    chart_type="donut",
+    title="Participación por Región",
+    height=200,
+    labels=["Zona Norte", "Zona Sur", "Zona Este"],
+    values=[45.0, 25.0, 30.0],
+    colors=["#1E88E5", "#43A047", "#FB8C00"],
+    show_values=True,
+    show_legend=True
+)
+```
+
+```java
+// Java
+c.chart("donut", chart -> chart
+    .title("Participación por Región")
+    .size(400, 200)
+    .labels("Zona Norte", "Zona Sur", "Zona Este")
+    .values(45.0, 25.0, 30.0)
+    .colors("#1E88E5", "#43A047", "#FB8C00")
+    .showValues(true)
+    .showLegend(true)
+);
+```
+
+```php
+// PHP
+$c->chart('donut', function($chart) {
+    $chart->title('Participación por Región')
+          ->size(400, 200)
+          ->labels(['Zona Norte', 'Zona Sur', 'Zona Este'])
+          ->values([45.0, 25.0, 30.0])
+          ->colors(['#1E88E5', '#43A047', '#FB8C00'])
+          ->showValues(true)
+          ->showLegend(true);
+});
+```
+
+```json
+// Rust AST / JSON
+{
+  "type": "chart",
+  "chart_type": "donut",
+  "title": "Participación por Región",
+  "height": 200.0,
+  "labels": ["Zona Norte", "Zona Sur", "Zona Este"],
+  "values": [45.0, 25.0, 30.0],
+  "colors": ["#1E88E5", "#43A047", "#FB8C00"],
+  "show_values": true,
+  "show_legend": true
+}
+```
+
+##### Caso 2: Gráfico de Barras con Múltiples `series` y `categories`
 
 ```csharp
 // C# (.NET)
 c.Chart("bar", chart => chart
-    .Title("Ingresos Trimestrales 2026")
+    .Title("Ingresos Trimestrales Comparativos")
     .Height(180)
     .Theme("dark")
-    .Categories(new[] { "Q1", "Q2", "Q3", "Q4" })
-    .Series("Cloud", new[] { 35.0, 48.0, 62.0, 79.0 }, "#0066FF")
-    .Series("Consultoría", new[] { 20.0, 25.0, 29.0, 36.0 }, "#10B981")
+    .Categories("Q1", "Q2", "Q3", "Q4")
+    .Series("2025", new[] { 35.0, 48.0, 62.0, 79.0 }, "#1E88E5")
+    .Series("2026", new[] { 42.0, 56.0, 71.0, 92.0 }, "#43A047")
     .ShowLegend(true)
     .ShowGrid(true)
 );
@@ -1117,17 +1222,17 @@ c.Chart("bar", chart => chart
 
 ```typescript
 // TypeScript
-c.chart({
-  chart_type: 'bar',
-  title: 'Ingresos Trimestrales 2026',
-  height: 180,
-  theme: 'dark',
-  categories: ['Q1', 'Q2', 'Q3', 'Q4'],
-  series: [
-    { name: 'Cloud', values: [35, 48, 62, 79], color: '#0066FF' },
-    { name: 'Consultoría', values: [20, 25, 29, 36], color: '#10B981' }
-  ],
-  show_legend: true
+c.chart('bar', {
+    title: 'Ingresos Trimestrales Comparativos',
+    height: 180,
+    theme: 'dark',
+    categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+    series: [
+        { name: '2025', values: [35, 48, 62, 79], color: '#1E88E5' },
+        { name: '2026', values: [42, 56, 71, 92], color: '#43A047' }
+    ],
+    show_legend: true,
+    show_grid: true
 });
 ```
 
@@ -1135,15 +1240,16 @@ c.chart({
 # Python
 c.chart(
     chart_type="bar",
-    title="Ingresos Trimestrales 2026",
+    title="Ingresos Trimestrales Comparativos",
     height=180,
     theme="dark",
     categories=["Q1", "Q2", "Q3", "Q4"],
     series=[
-        {"name": "Cloud", "values": [35, 48, 62, 79], "color": "#0066FF"},
-        {"name": "Consultoría", "values": [20, 25, 29, 36], "color": "#10B981"}
+        {"name": "2025", "values": [35, 48, 62, 79], "color": "#1E88E5"},
+        {"name": "2026", "values": [42, 56, 71, 92], "color": "#43A047"}
     ],
-    show_legend=True
+    show_legend=True,
+    show_grid=True
 )
 ```
 
@@ -1152,13 +1258,13 @@ c.chart(
 {
   "type": "chart",
   "chart_type": "bar",
-  "title": "Ingresos Trimestrales 2026",
+  "title": "Ingresos Trimestrales Comparativos",
   "height": 180.0,
   "theme": "dark",
   "categories": ["Q1", "Q2", "Q3", "Q4"],
   "series": [
-    { "name": "Cloud", "values": [35.0, 48.0, 62.0, 79.0], "color": "#0066FF" },
-    { "name": "Consultoría", "values": [20.0, 25.0, 29.0, 36.0], "color": "#10B981" }
+    { "name": "2025", "values": [35.0, 48.0, 62.0, 79.0], "color": "#1E88E5" },
+    { "name": "2026", "values": [42.0, 56.0, 71.0, 92.0], "color": "#43A047" }
   ],
   "show_legend": true,
   "show_grid": true,
@@ -1554,6 +1660,327 @@ with open("ticket_pos_python.pdf", "wb") as f:
     "alignment": "center",
     "font_size": 8.0
   }
+}
+```
+
+---
+
+### 3.17 Sistema Avanzado de Generación de Excel (XLSX) con Paridad ExcelJS
+
+FlowPDF incorpora un motor nativo de generación de hojas de cálculo Microsoft Excel (.xlsx) de nivel empresarial, completamente desacoplado de la arquitectura de PDF. Un archivo Excel no es un documento estático ni un grid plano convertido desde un PDF: es un libro de datos vivo con múltiples pestañas, fórmulas interactivas, tablas con autofiltros y gráficos nativos editables DrawingML.
+
+#### Principios de Arquitectura
+1. **Independencia Total de PDF**: El desarrollador tiene la libertad de generar hojas de cálculo simples, reportes tabulares o dashboards ejecutivos multi-hoja utilizando el modelo `ExcelWorkbook`.
+2. **Celdas Fuertemente Tipadas (Real Typed Cells)**: Las cifras se almacenan como números reales (`f64`, `i64`), las fechas como valores nativos y los booleanos como tales, erradicando el almacenamiento de números como texto.
+3. **Formatos Numéricos Personalizados (`num_fmt`)**: Soporte estándar para formatos de moneda (`DOP #,##0.00`, `$#,##0.00`), porcentajes (`0.0%`), separadores de miles (`#,##0`) y fechas (`dd/mm/yyyy`).
+4. **Fórmulas Dinámicas con `cached_result`**: Permite definir fórmulas reales de Excel (`SUM`, `AVERAGE`, `COUNT`, `SUBTOTAL`, `IF`, etc.) acompañadas de un resultado cacheado inicial para visualización instantánea y recálculo automático al abrir o editar en Microsoft Excel o LibreOffice.
+5. **Tablas Nativas de Excel (`ListObject`)**: Generación de tablas formales con estilos temáticos (ej. `TableStyleMedium9`), ordenamiento, filtros automáticos desplegables (`autofilter`) y fila de totales con función `subtotal(109, ...)`.
+6. **Gráficos DrawingML Editables**: Gráficos nativos (`column`, `bar`, `line`, `pie`, `doughnut`, `area`, `scatter`) conectados dinámicamente a rangos de celdas entre hojas (ej. datos en hoja "Datos" y gráfico en hoja "Resumen").
+7. **Control de Layout y Diseño**: Inmovilización de paneles superiores y laterales (`freeze`), combinación de celdas (`merges`), ajuste automático de anchos (`autofit`), visibilidad de cuadrículas y personalización del color de pestañas (`tab_color`).
+
+#### Tabla de Propiedades del AST de Excel
+
+##### Objeto `ExcelWorkbookAst`
+| Clave | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `title` | `string` | `null` | Título en metadatos del libro. |
+| `author` | `string` | `null` | Autor en metadatos (`FlowPDF`). |
+| `company` | `string` | `null` | Nombre de la compañía u organización. |
+| `sheets` | `array<ExcelSheetAst>` | `[]` | Lista de hojas de trabajo que componen el libro. |
+
+##### Objeto `ExcelSheetAst`
+| Clave | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | *(Requerido)* | Nombre de la pestaña (máx 31 caracteres, sanitizado automáticamente). |
+| `tab_color` | `string` | `null` | Color hexadecimal de la pestaña (ej. `"#1565C0"`). |
+| `freeze` | `object` | `null` | Filas y columnas inmovilizadas: `{"rows": 1, "cols": 0}`. |
+| `columns` | `array<object>` | `[]` | Definición de columnas con `width`, `num_fmt`, `style` y `hidden`. |
+| `rows` | `array<object>` | `[]` | Filas con `index`, `height` y lista de `cells`. |
+| `cells` | `array<object>` | `[]` | Celdas independientes por dirección (ej. `{"address": "B3", "value": 100}`). |
+| `tables` | `array<object>` | `[]` | Tablas nativas de Excel con autofiltros y estilos. |
+| `charts` | `array<object>` | `[]` | Gráficos DrawingML editables vinculados a rangos. |
+| `merges` | `array<string>` | `[]` | Rangos combinados (ej. `["A1:C1", "D2:D5"]`). |
+| `autofit` | `bool` | `false` | Ajuste automático del ancho de columnas según el contenido. |
+| `show_gridlines`| `bool` | `true` | Mostrar u ocultar la cuadrícula de celdas de la hoja. |
+
+##### Objeto `ExcelCellAst`
+| Clave | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `address` | `string` | `null` | Dirección A1 de la celda (ej. `"A1"`, `"C5"`). |
+| `row` / `col` | `int` | `null` | Coordenadas basadas en 0 (alternativa a `address`). |
+| `value` | `any` | `null` | Valor primitivo (cadena, entero, flotante, booleano, nulo). |
+| `formula` | `string` | `null` | Cadena de fórmula (ej. `"SUM(B2:B10)"`, `"B2-B3"`). |
+| `cached_result`| `any` | `null` | Valor numérico o texto mostrado inicialmente antes del recálculo. |
+| `style` | `object` | `null` | Configuración de estilos (`bold`, `num_fmt`, `font_color`, `background`, `align_h`, `align_v`, `border`). |
+
+#### Ejemplos de Implementación en Todos los Lenguajes
+
+##### TypeScript / Node.js
+```typescript
+import { ExcelWorkbook } from 'flowpdf';
+import * as fs from 'fs';
+
+const wb = ExcelWorkbook.create({ author: 'FlowPDF Enterprise', title: 'Reporte Financiero' });
+
+// 1. Hoja de Resumen Ejecutivo con Freeze Panes y Fórmulas
+const wsResumen = wb.addWorksheet('Resumen Ejecutivo');
+wsResumen.tabColor('#1565C0');
+wsResumen.freeze(1, 0); // Inmovilizar fila 1
+wsResumen.setColumns([
+    { width: 28 },
+    { width: 18, num_fmt: 'DOP #,##0.00' },
+    { width: 14 }
+]);
+
+// Cabecera estilizada
+wsResumen.addRow(['Métrica Financiera', 'Monto Acumulado', 'Estado'], {
+    style: { bold: true, font_color: '#FFFFFF', background: '#1565C0', align_h: 'center' }
+});
+
+// Filas con tipos de datos reales y formatos numéricos
+wsResumen.addRow(['Ingresos Brutos', 1500000.50, 'Alcanzado']);
+wsResumen.addRow(['Costos Operativos', 620000.00, 'Controlado']);
+wsResumen.addRow([
+    'Margen Neto',
+    { formula: 'B2-B3', cached_result: 880000.50, style: { bold: true, num_fmt: 'DOP #,##0.00' } },
+    true
+]);
+
+// 2. Hoja de Datos con Tabla Nativa y Filtros Automáticos
+const wsDatos = wb.addWorksheet('Datos');
+wsDatos.tabColor('#2E7D32');
+wsDatos.addRow(['Región', 'Unidades', 'Ventas Totales']);
+wsDatos.addRow(['Norte', 1200, 450000.00]);
+wsDatos.addRow(['Sur', 850, 310000.00]);
+wsDatos.addRow(['Este', 950, 380000.00]);
+
+wsDatos.addTable({
+    range: 'A1:C4',
+    name: 'TablaVentas',
+    style: 'Medium2',
+    autofilter: true,
+    totals_row: true,
+    columns: [
+        { name: 'Región' },
+        { name: 'Unidades', total_function: 'sum' },
+        { name: 'Ventas Totales', total_function: 'sum' }
+    ]
+});
+
+// 3. Gráfico DrawingML incrustado en la hoja de Resumen vinculado a Datos
+wsResumen.addChart({
+    type: 'column',
+    title: 'Ventas por Región',
+    position: { row: 5, col: 0 },
+    size: { width: 500, height: 280 },
+    categories: { sheet: 'Datos', range: 'A2:A4' },
+    series: [
+        { name: 'Ventas 2026', sheet: 'Datos', range: 'C2:C4' }
+    ]
+});
+
+wb.save('reporte_excel_avanzado.xlsx');
+```
+
+##### C# (.NET 8, 9, 10)
+```csharp
+using FlowPdf.Fluent;
+using FlowPdf.Models;
+
+var wb = ExcelWorkbook.Create()
+    .Author("FlowPDF Enterprise")
+    .Title("Reporte Financiero");
+
+var wsResumen = wb.AddWorksheet("Resumen Ejecutivo")
+    .TabColor("#1565C0")
+    .Freeze(1, 0)
+    .SetColumns(
+        new ExcelColumnDefinition { Width = 28 },
+        new ExcelColumnDefinition { Width = 18, NumFmt = "DOP #,##0.00" },
+        new ExcelColumnDefinition { Width = 14 }
+    );
+
+wsResumen.AddRowWithOptions(
+    new object[] { "Métrica Financiera", "Monto Acumulado", "Estado" },
+    style: new ExcelStyleDefinition { Bold = true, FontColor = "#FFFFFF", Background = "#1565C0", AlignH = "center" }
+);
+
+wsResumen.AddRow("Ingresos Brutos", 1500000.50, "Alcanzado");
+wsResumen.AddRow("Costos Operativos", 620000.00, "Controlado");
+wsResumen.SetFormula("B4", "B2-B3", 880000.50, new ExcelStyleDefinition { Bold = true, NumFmt = "DOP #,##0.00" });
+
+var wsDatos = wb.AddWorksheet("Datos")
+    .TabColor("#2E7D32");
+
+wsDatos.AddRow("Región", "Unidades", "Ventas Totales");
+wsDatos.AddRow("Norte", 1200, 450000.00);
+wsDatos.AddRow("Sur", 850, 310000.00);
+wsDatos.AddRow("Este", 950, 380000.00);
+
+wsDatos.AddTable(new ExcelTableDefinition
+{
+    Range = "A1:C4",
+    Name = "TablaVentas",
+    Style = "Medium2",
+    Autofilter = true,
+    TotalsRow = true,
+    Columns = new()
+    {
+        new() { Name = "Región" },
+        new() { Name = "Unidades", TotalFunction = "sum" },
+        new() { Name = "Ventas Totales", TotalFunction = "sum" }
+    }
+});
+
+wb.Save("reporte_financiero_csharp.xlsx");
+```
+
+##### Python
+```python
+from flowpdf import ExcelWorkbook
+
+wb = ExcelWorkbook.create(author="FlowPDF Enterprise", title="Reporte Financiero")
+
+ws_resumen = wb.add_worksheet("Resumen Ejecutivo", tab_color="#1565C0", freeze_rows=1)
+ws_resumen.set_columns([
+    {"width": 28},
+    {"width": 18, "num_fmt": "DOP #,##0.00"},
+    {"width": 14}
+])
+
+header_style = {"bold": True, "font_color": "#FFFFFF", "background": "#1565C0", "align_h": "center"}
+ws_resumen.add_row(["Métrica Financiera", "Monto Acumulado", "Estado"], style=header_style)
+ws_resumen.add_row(["Ingresos Brutos", 1500000.50, "Alcanzado"])
+ws_resumen.add_row(["Costos Operativos", 620000.00, "Controlado"])
+ws_resumen.set_formula("B4", "B2-B3", cached_result=880000.50, style={"bold": True, "num_fmt": "DOP #,##0.00"})
+
+ws_datos = wb.add_worksheet("Datos", tab_color="#2E7D32")
+ws_datos.add_row(["Región", "Unidades", "Ventas Totales"])
+ws_datos.add_row(["Norte", 1200, 450000.00])
+ws_datos.add_row(["Sur", 850, 310000.00])
+ws_datos.add_row(["Este", 950, 380000.00])
+
+ws_datos.add_table({
+    "range": "A1:C4",
+    "name": "TablaVentas",
+    "style": "Medium2",
+    "autofilter": True,
+    "totals_row": True,
+    "columns": [
+        {"name": "Región"},
+        {"name": "Unidades", "total_function": "sum"},
+        {"name": "Ventas Totales", "total_function": "sum"}
+    ]
+})
+
+wb.save("reporte_excel_python.xlsx")
+```
+
+##### Java (Java 11+)
+```java
+import io.github.codepro47rd.flowpdf.ExcelWorkbook;
+import io.github.codepro47rd.flowpdf.ExcelWorksheet;
+import java.util.*;
+
+public class GenerarExcelAvanzado {
+    public static void main(String[] args) throws Exception {
+        ExcelWorkbook wb = ExcelWorkbook.create()
+            .author("FlowPDF Enterprise")
+            .title("Reporte Financiero");
+
+        ExcelWorksheet ws = wb.addWorksheet("Resumen")
+            .tabColor("#1565C0")
+            .freeze(1);
+
+        Map<String, Object> headerStyle = new LinkedHashMap<>();
+        headerStyle.put("bold", true);
+        headerStyle.put("font_color", "#FFFFFF");
+        headerStyle.put("background", "#1565C0");
+
+        ws.addRow(Arrays.asList("Indicador", "Monto DOP"), null, headerStyle);
+        ws.addRow("Ventas Brutas", 1500000.50);
+        ws.addRow("Gastos Operativos", 620000.00);
+
+        Map<String, Object> formulaStyle = new LinkedHashMap<>();
+        formulaStyle.put("bold", true);
+        formulaStyle.put("num_fmt", "DOP #,##0.00");
+        ws.setFormula("B4", "B2-B3", 880000.50, formulaStyle);
+
+        wb.save("reporte_excel_java.xlsx");
+    }
+}
+```
+
+##### PHP (PHP 8+)
+```php
+<?php
+use FlowPdf\ExcelWorkbook;
+
+$wb = ExcelWorkbook::create('Reporte Financiero', 'FlowPDF Enterprise');
+$ws = $wb->addWorksheet('Resumen')
+         ->tabColor('#1565C0')
+         ->freeze(1);
+
+$headerStyle = ['bold' => true, 'font_color' => '#FFFFFF', 'background' => '#1565C0'];
+$ws->addRow(['Indicador', 'Monto DOP'], null, $headerStyle);
+$ws->addRow(['Ventas Brutas', 1500000.50]);
+$ws->addRow(['Gastos Operativos', 620000.00]);
+$ws->setFormula('B4', 'B2-B3', 880000.50, ['bold' => true, 'num_fmt' => 'DOP #,##0.00']);
+
+$wb->save('reporte_excel_php.xlsx');
+```
+
+##### Rust AST / JSON
+```json
+{
+  "author": "FlowPDF Enterprise",
+  "title": "Reporte Financiero",
+  "sheets": [
+    {
+      "name": "Resumen Ejecutivo",
+      "tab_color": "#1565C0",
+      "freeze": { "rows": 1, "cols": 0 },
+      "columns": [
+        { "width": 28.0 },
+        { "width": 18.0, "num_fmt": "DOP #,##0.00" },
+        { "width": 14.0 }
+      ],
+      "rows": [
+        {
+          "index": 0,
+          "cells": [
+            { "value": "Métrica Financiera", "style": { "bold": true, "font_color": "#FFFFFF", "background": "#1565C0", "align_h": "center" } },
+            { "value": "Monto Acumulado", "style": { "bold": true, "font_color": "#FFFFFF", "background": "#1565C0", "align_h": "center" } },
+            { "value": "Estado", "style": { "bold": true, "font_color": "#FFFFFF", "background": "#1565C0", "align_h": "center" } }
+          ]
+        },
+        {
+          "index": 1,
+          "cells": [
+            { "value": "Ingresos Brutos" },
+            { "value": 1500000.50 },
+            { "value": "Alcanzado" }
+          ]
+        },
+        {
+          "index": 2,
+          "cells": [
+            { "value": "Costos Operativos" },
+            { "value": 620000.00 },
+            { "value": "Controlado" }
+          ]
+        },
+        {
+          "index": 3,
+          "cells": [
+            { "value": "Margen Neto" },
+            { "formula": "B2-B3", "cached_result": 880000.50, "style": { "bold": true, "num_fmt": "DOP #,##0.00" } },
+            { "value": true }
+          ]
+        }
+      ]
+    }
+  ]
 }
 ```
 

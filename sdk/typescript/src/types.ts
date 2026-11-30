@@ -142,6 +142,12 @@ export interface TableComponent {
     group_color?: string;
 }
 
+export interface ChartItem {
+    label?: string;
+    value: number;
+    color?: string;
+}
+
 export interface ChartSeries {
     name: string;
     values: number[];
@@ -153,13 +159,17 @@ export interface ChartComponent {
     chart_type?: ChartType;
     title?: string;
     labels?: string[] | string;
-    values?: number[] | string;
+    categories?: string[] | string;
+    values?: number[] | number[][] | ChartItem[] | string;
     series?: ChartSeries[] | string;
     width?: number;
     height?: number;
     colors?: string[];
     theme?: 'light' | 'dark';
     donut?: boolean;
+    show_legend?: boolean;
+    show_grid?: boolean;
+    show_values?: boolean;
 }
 
 export interface QrComponent {
@@ -247,4 +257,134 @@ export interface ClientOptions {
     baseUrl: string;
     apiKey: string;
     timeoutMs?: number;
+}
+
+// ==========================================
+// Advanced Excel (XLSX) Definitions
+// ==========================================
+
+export interface ExcelStyleDefinition {
+    bold?: boolean;
+    italic?: boolean;
+    underline?: boolean;
+    font_name?: string;
+    font_size?: number;
+    font_color?: string;
+    background?: string;
+    num_fmt?: string;
+    align_h?: 'left' | 'center' | 'right';
+    align_v?: 'top' | 'center' | 'bottom';
+    wrap_text?: boolean;
+    border?: 'thin' | 'medium' | 'thick' | 'double' | string;
+    border_color?: string;
+}
+
+export interface ExcelCellDefinition {
+    row?: number;
+    col?: number;
+    address?: string;
+    value?: string | number | boolean | null;
+    formula?: string;
+    cached_result?: string | number | boolean | null;
+    style?: ExcelStyleDefinition;
+}
+
+export interface ExcelRowDefinition {
+    index: number;
+    height?: number;
+    hidden?: boolean;
+    cells: ExcelCellDefinition[];
+}
+
+export interface ExcelColumnDefinition {
+    index?: number;
+    width?: number;
+    num_fmt?: string;
+    hidden?: boolean;
+    style?: ExcelStyleDefinition;
+}
+
+export interface ExcelFreezeDefinition {
+    rows?: number;
+    cols?: number;
+}
+
+export interface ExcelProtectionDefinition {
+    enabled?: boolean;
+    password?: string;
+}
+
+export interface ExcelTableColumnDefinition {
+    name: string;
+    total_function?: 'sum' | 'average' | 'count' | 'min' | 'max' | string;
+    formula?: string;
+}
+
+export interface ExcelTableDefinition {
+    range: string;
+    name?: string;
+    style?: string;
+    autofilter?: boolean;
+    totals_row?: boolean;
+    columns?: ExcelTableColumnDefinition[];
+}
+
+export interface ExcelRangeRefDefinition {
+    sheet?: string;
+    range: string;
+}
+
+export interface ExcelChartSeriesDefinition {
+    name?: string;
+    name_range?: ExcelRangeRefDefinition;
+    sheet?: string;
+    range: string;
+    secondary_axis?: boolean;
+}
+
+export interface ExcelChartPositionDefinition {
+    row: number;
+    col: number;
+    row_offset?: number;
+    col_offset?: number;
+}
+
+export interface ExcelChartSizeDefinition {
+    width?: number;
+    height?: number;
+}
+
+export interface ExcelChartDefinition {
+    type: 'bar' | 'column' | 'line' | 'pie' | 'doughnut' | 'area' | 'scatter' | string;
+    title?: string;
+    position?: ExcelChartPositionDefinition;
+    size?: ExcelChartSizeDefinition;
+    categories?: ExcelRangeRefDefinition;
+    series: ExcelChartSeriesDefinition[];
+    x_axis?: string;
+    y_axis?: string;
+    show_legend?: boolean;
+    style?: number;
+}
+
+export interface ExcelSheetDefinition {
+    name: string;
+    tab_color?: string;
+    freeze?: ExcelFreezeDefinition;
+    columns?: ExcelColumnDefinition[];
+    rows?: ExcelRowDefinition[];
+    cells?: ExcelCellDefinition[];
+    tables?: ExcelTableDefinition[];
+    charts?: ExcelChartDefinition[];
+    merges?: string[];
+    autofit?: boolean;
+    show_gridlines?: boolean;
+    protection?: ExcelProtectionDefinition;
+}
+
+export interface ExcelWorkbookDefinition {
+    title?: string;
+    author?: string;
+    company?: string;
+    sheets: ExcelSheetDefinition[];
 }

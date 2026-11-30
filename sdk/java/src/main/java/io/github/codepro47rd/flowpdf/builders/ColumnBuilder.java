@@ -158,6 +158,17 @@ public class ColumnBuilder {
         return this;
     }
 
+    public ColumnBuilder chart(String chartType, Consumer<ChartBuilder> configure) {
+        ChartBuilder b = new ChartBuilder(chartType);
+        configure.accept(b);
+        items.add(b.build());
+        return this;
+    }
+
+    public ColumnBuilder chart(Consumer<ChartBuilder> configure) {
+        return chart("bar", configure);
+    }
+
     public Map<String, Object> build() {
         return new LinkedHashMap<>(column);
     }

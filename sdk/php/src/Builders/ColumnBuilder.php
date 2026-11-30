@@ -117,6 +117,16 @@ class ColumnBuilder
         return $this;
     }
 
+    public function chart(string $chartType = 'bar', ?callable $configure = null): self
+    {
+        $b = new ChartBuilder($chartType);
+        if ($configure !== null) {
+            $configure($b);
+        }
+        $this->column['items'][] = $b->build();
+        return $this;
+    }
+
     public function build(): array
     {
         return $this->column;

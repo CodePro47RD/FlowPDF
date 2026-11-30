@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use crate::ast::*;
 use crate::barcode::Code128;
-use crate::chart::ChartRenderer;
+use crate::chart::{ChartRenderer, ChartSpec};
 use crate::core::{Color, PageSize, Rect, Size};
 use crate::font::{get_global_font, CustomFont};
 use crate::image::{self, PdfImage};
@@ -714,27 +714,30 @@ impl PdfEngine {
                 width,
                 height,
                 categories,
+                values,
                 series,
+                colors,
+                donut,
                 show_legend,
                 show_grid,
                 show_values,
                 theme,
             } => {
-                let chart_w = width.unwrap_or(available_w);
-                let (chart_ops, size) = ChartRenderer::render(
+                let chart_w = width.unwrap_or(available_w).min(available_w.max(40.0));
+                let spec = ChartSpec {
                     chart_type,
-                    title.as_deref(),
-                    x,
-                    y,
-                    chart_w,
-                    *height,
-                    categories.as_deref(),
+                    title: title.as_deref(),
+                    categories: categories.as_deref(),
+                    values: values.as_ref(),
                     series,
-                    *show_legend,
-                    *show_grid,
-                    *show_values,
+                    colors: colors.as_deref(),
+                    donut: donut.unwrap_or(false),
+                    show_legend: *show_legend,
+                    show_grid: *show_grid,
+                    show_values: *show_values,
                     theme,
-                );
+                };
+                let (chart_ops, size) = ChartRenderer::render_spec(&spec, x, y, chart_w, *height);
                 ops.extend(chart_ops);
                 Ok(size)
             }
@@ -1268,6 +1271,86 @@ fn page_content(page_w: f32, page_h: f32, ops: Vec<PdfOp>, watermarks: &[Waterma
                 )
                 .unwrap();
             }
+            PdfOp::PolygonFill { points, color } => {
+                if points.len() >= 3 {
+                    write!(
+                        content_stream,
+                        "q {r:.3} {g:.3} {b:.3} rg ",
+                        r = color.r,
+                        g = color.g,
+                        b = color.b,
+                    ).unwrap();
+                    let (first_x, first_y) = points[0];
+                    let pdf_first_y = page_h - first_y;
+                    write!(content_stream, "{first_x:.2} {pdf_first_y:.2} m ").unwrap();
+                    for &(px, py) in &points[1..] {
+                        let pdf_y = page_h - py;
+                        write!(content_stream, "{px:.2} {pdf_y:.2} l ").unwrap();
+                    }
+                    writeln!(content_stream, "h f Q").unwrap();
+                }
+            }
+            PdfOp::PolygonStroke { points, thickness, color } => {
+                if points.len() >= 2 {
+                    write!(
+                        content_stream,
+                        "q {thickness} w {r:.3} {g:.3} {b:.3} RG ",
+                        r = color.r,
+                        g = color.g,
+                        b = color.b,
+                    ).unwrap();
+                    let (first_x, first_y) = points[0];
+                    let pdf_first_y = page_h - first_y;
+                    write!(content_stream, "{first_x:.2} {pdf_first_y:.2} m ").unwrap();
+                    for &(px, py) in &points[1..] {
+                        let pdf_y = page_h - py;
+                        write!(content_stream, "{px:.2} {pdf_y:.2} l ").unwrap();
+                    }
+                    writeln!(content_stream, "h s Q").unwrap();
+                }
+            }
+            PdfOp::CircleFill { cx, cy, r, color } => {
+                let pdf_cy = page_h - cy;
+                let k = r * 0.55228475;
+                writeln!(
+                    content_stream,
+                    "q {cr:.3} {cg:.3} {cb:.3} rg {x_r:.2} {pdf_cy:.2} m {x_r:.2} {y_kp:.2} {x_kp:.2} {y_rp:.2} {cx:.2} {y_rp:.2} c {x_km:.2} {y_rp:.2} {x_rm:.2} {y_kp:.2} {x_rm:.2} {pdf_cy:.2} c {x_rm:.2} {y_km:.2} {x_km:.2} {y_rm:.2} {cx:.2} {y_rm:.2} c {x_kp:.2} {y_rm:.2} {x_r:.2} {y_km:.2} {x_r:.2} {pdf_cy:.2} c f Q",
+                    cr = color.r,
+                    cg = color.g,
+                    cb = color.b,
+                    cx = cx,
+                    pdf_cy = pdf_cy,
+                    x_r = cx + r,
+                    x_rm = cx - r,
+                    x_kp = cx + k,
+                    x_km = cx - k,
+                    y_rp = pdf_cy + r,
+                    y_rm = pdf_cy - r,
+                    y_kp = pdf_cy + k,
+                    y_km = pdf_cy - k,
+                ).unwrap();
+            }
+            PdfOp::CircleStroke { cx, cy, r, thickness, color } => {
+                let pdf_cy = page_h - cy;
+                let k = r * 0.55228475;
+                writeln!(
+                    content_stream,
+                    "q {thickness} w {cr:.3} {cg:.3} {cb:.3} RG {x_r:.2} {pdf_cy:.2} m {x_r:.2} {y_kp:.2} {x_kp:.2} {y_rp:.2} {cx:.2} {y_rp:.2} c {x_km:.2} {y_rp:.2} {x_rm:.2} {y_kp:.2} {x_rm:.2} {pdf_cy:.2} c {x_rm:.2} {y_km:.2} {x_km:.2} {y_rm:.2} {cx:.2} {y_rm:.2} c {x_kp:.2} {y_rm:.2} {x_r:.2} {y_km:.2} {x_r:.2} {pdf_cy:.2} c s Q",
+                    cr = color.r,
+                    cg = color.g,
+                    cb = color.b,
+                    cx = cx,
+                    pdf_cy = pdf_cy,
+                    x_r = cx + r,
+                    x_rm = cx - r,
+                    x_kp = cx + k,
+                    x_km = cx - k,
+                    y_rp = pdf_cy + r,
+                    y_rm = pdf_cy - r,
+                    y_kp = pdf_cy + k,
+                    y_km = pdf_cy - k,
+                ).unwrap();
+            }
             PdfOp::Image { alias, rect, clip } => {
                 let pdf_y = page_h - rect.y - rect.height;
                 let recorte = clip
@@ -1389,30 +1472,50 @@ pub enum PdfOp {
     RectStroke { rect: Rect, thickness: f32, color: Color },
     /// Imagen registrada (`alias` = `/ImN`) dibujada en `rect`; `clip` la recorta (ajuste `cover`).
     Image { alias: String, rect: Rect, clip: Option<Rect> },
+    /// Polígono cerrado relleno (coordenadas de diseño: origen arriba-izquierda).
+    PolygonFill { points: Vec<(f32, f32)>, color: Color },
+    /// Contorno de polígono cerrado.
+    PolygonStroke { points: Vec<(f32, f32)>, thickness: f32, color: Color },
+    /// Círculo relleno (4 curvas de Bézier cúbicas).
+    CircleFill { cx: f32, cy: f32, r: f32, color: Color },
+    /// Contorno circular.
+    CircleStroke { cx: f32, cy: f32, r: f32, thickness: f32, color: Color },
 }
 
 impl PdfOp {
     /// La misma operación desplazada `dy` hacia abajo (para colocar un bloque ya dibujado).
     fn translate(self, dy: f32) -> Self {
-        let mover = |r: Rect| Rect::new(r.x, r.y + dy, r.width, r.height);
-        match self {
-            PdfOp::Text { text, font_ref, size, x, y, color } => PdfOp::Text { text, font_ref, size, x, y: y + dy, color },
-            PdfOp::Line { x1, y1, x2, y2, thickness, color, style } => PdfOp::Line { x1, y1: y1 + dy, x2, y2: y2 + dy, thickness, color, style },
-            PdfOp::RectFill { rect, color } => PdfOp::RectFill { rect: mover(rect), color },
-            PdfOp::RectStroke { rect, thickness, color } => PdfOp::RectStroke { rect: mover(rect), thickness, color },
-            PdfOp::Image { alias, rect, clip } => PdfOp::Image { alias, rect: mover(rect), clip: clip.map(mover) },
-        }
+        self.translate_xy(0.0, dy)
     }
 
     /// La misma operación desplazada `dx` hacia la derecha (para alineación horizontal).
     fn translate_x(self, dx: f32) -> Self {
-        let mover = |r: Rect| Rect::new(r.x + dx, r.y, r.width, r.height);
+        self.translate_xy(dx, 0.0)
+    }
+
+    fn translate_xy(self, dx: f32, dy: f32) -> Self {
+        let mover = |r: Rect| Rect::new(r.x + dx, r.y + dy, r.width, r.height);
         match self {
-            PdfOp::Text { text, font_ref, size, x, y, color } => PdfOp::Text { text, font_ref, size, x: x + dx, y, color },
-            PdfOp::Line { x1, y1, x2, y2, thickness, color, style } => PdfOp::Line { x1: x1 + dx, y1, x2: x2 + dx, y2, thickness, color, style },
+            PdfOp::Text { text, font_ref, size, x, y, color } => PdfOp::Text { text, font_ref, size, x: x + dx, y: y + dy, color },
+            PdfOp::Line { x1, y1, x2, y2, thickness, color, style } => {
+                PdfOp::Line { x1: x1 + dx, y1: y1 + dy, x2: x2 + dx, y2: y2 + dy, thickness, color, style }
+            }
             PdfOp::RectFill { rect, color } => PdfOp::RectFill { rect: mover(rect), color },
             PdfOp::RectStroke { rect, thickness, color } => PdfOp::RectStroke { rect: mover(rect), thickness, color },
             PdfOp::Image { alias, rect, clip } => PdfOp::Image { alias, rect: mover(rect), clip: clip.map(mover) },
+            PdfOp::PolygonFill { points, color } => PdfOp::PolygonFill {
+                points: points.into_iter().map(|(px, py)| (px + dx, py + dy)).collect(),
+                color,
+            },
+            PdfOp::PolygonStroke { points, thickness, color } => PdfOp::PolygonStroke {
+                points: points.into_iter().map(|(px, py)| (px + dx, py + dy)).collect(),
+                thickness,
+                color,
+            },
+            PdfOp::CircleFill { cx, cy, r, color } => PdfOp::CircleFill { cx: cx + dx, cy: cy + dy, r, color },
+            PdfOp::CircleStroke { cx, cy, r, thickness, color } => {
+                PdfOp::CircleStroke { cx: cx + dx, cy: cy + dy, r, thickness, color }
+            }
         }
     }
 }

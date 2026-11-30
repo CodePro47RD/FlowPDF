@@ -315,6 +315,49 @@ namespace FlowPdf.Models
         }
     }
 
+    public class ChartItem
+    {
+        [JsonPropertyName("label")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Label { get; set; }
+
+        [JsonPropertyName("value")]
+        public double Value { get; set; }
+
+        [JsonPropertyName("color")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Color { get; set; }
+
+        public ChartItem() { }
+        public ChartItem(string label, double value, string? color = null)
+        {
+            Label = label;
+            Value = value;
+            Color = color;
+        }
+    }
+
+    public class ChartSeriesItem
+    {
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [JsonPropertyName("values")]
+        public List<double> Values { get; set; } = new();
+
+        [JsonPropertyName("color")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Color { get; set; }
+
+        public ChartSeriesItem() { }
+        public ChartSeriesItem(string name, IEnumerable<double> values, string? color = null)
+        {
+            Name = name;
+            Values = new List<double>(values);
+            Color = color;
+        }
+    }
+
     public class ChartComponent : ComponentDefinition
     {
         [JsonPropertyName("chart_type")]
@@ -327,6 +370,10 @@ namespace FlowPdf.Models
         [JsonPropertyName("labels")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public object? Labels { get; set; }
+
+        [JsonPropertyName("categories")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public object? Categories { get; set; }
 
         [JsonPropertyName("values")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -353,6 +400,18 @@ namespace FlowPdf.Models
         [JsonPropertyName("donut")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? Donut { get; set; }
+
+        [JsonPropertyName("show_legend")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? ShowLegend { get; set; }
+
+        [JsonPropertyName("show_grid")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? ShowGrid { get; set; }
+
+        [JsonPropertyName("show_values")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? ShowValues { get; set; }
     }
 
     public class QrComponent : ComponentDefinition

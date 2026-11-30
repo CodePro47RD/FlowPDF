@@ -199,9 +199,16 @@ pub enum ComponentAst {
         width: Option<f32>,
         #[serde(default = "default_chart_height")]
         height: f32,
+        #[serde(alias = "labels")]
         categories: Option<Vec<String>>,
         #[serde(default)]
+        values: Option<ChartValuesAst>,
+        #[serde(default)]
         series: Vec<ChartSeriesAst>,
+        #[serde(default)]
+        colors: Option<Vec<String>>,
+        #[serde(default)]
+        donut: Option<bool>,
         #[serde(default = "default_true")]
         show_legend: bool,
         #[serde(default = "default_true")]
@@ -214,9 +221,38 @@ pub enum ComponentAst {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ChartValuesAst {
+    Numbers(Vec<f64>),
+    NestedNumbers(Vec<Vec<f64>>),
+    Items(Vec<ChartValueItemAst>),
+}
+
+impl ChartValuesAst {
+    pub fn to_flat_numbers(&self) -> Vec<f64> {
+        match self {
+            ChartValuesAst::Numbers(nums) => nums.clone(),
+            ChartValuesAst::NestedNumbers(nested) => nested.first().cloned().unwrap_or_default(),
+            ChartValuesAst::Items(items) => items.iter().map(|it| it.value).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChartValueItemAst {
+    #[serde(alias = "name")]
+    pub label: Option<String>,
+    pub value: f64,
+    #[serde(alias = "fill")]
+    pub color: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChartSeriesAst {
+    #[serde(alias = "label")]
     pub name: String,
     pub values: Vec<f64>,
+    #[serde(alias = "fill")]
     pub color: Option<String>,
 }
 
