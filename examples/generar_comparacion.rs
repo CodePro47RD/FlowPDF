@@ -24,7 +24,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "items": [
                 {
                     "type": "text",
-                    "value": "Universidad Tecnológica del Cibao Oriental",
+                    "value": "Instituto de Ejemplo",
                     "style": "h2",
                     "alignment": "center",
                     "bold": true,
@@ -32,14 +32,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 },
                 {
                     "type": "text",
-                    "value": "Av. Universitaria No. 100, Cotuí, provincia Sánchez Ramírez, República Dominicana, 43000",
+                    "value": "Calle de Ejemplo No. 100, Ciudad de Ejemplo, provincia de Ejemplo, 00000",
                     "alignment": "center",
                     "font_size": 8.5,
                     "color": "#475569"
                 },
                 {
                     "type": "text",
-                    "value": "DIVISIÓN ADMISIONES Y REGISTRO",
+                    "value": "DEPARTAMENTO DE EJEMPLO",
                     "alignment": "center",
                     "bold": true,
                     "font_size": 11.0,
@@ -67,16 +67,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         "type": "column",
                         "spacing": 2.0,
                         "items": [
-                            { "type": "text", "value": "MATRÍCULA : 2021-1022", "bold": true },
-                            { "type": "text", "value": "PENSUM : 046-2014 (PRIMARIO)", "color": "#334155" }
+                            { "type": "text", "value": "MATRÍCULA : 0000-0001", "bold": true },
+                            { "type": "text", "value": "PENSUM : 001-0000 (PRIMARIO)", "color": "#334155" }
                         ]
                     },
                     {
                         "type": "column",
                         "spacing": 2.0,
                         "items": [
-                            { "type": "text", "value": "ESTUDIANTE : LUIS ANGEL FERNÁNDEZ JORGE", "bold": true },
-                            { "type": "text", "value": "CARRERA : 0015 Licenciatura en Informática", "color": "#334155" }
+                            { "type": "text", "value": "ESTUDIANTE : NOMBRE APELLIDO DE EJEMPLO", "bold": true },
+                            { "type": "text", "value": "CARRERA : 0001 Licenciatura en Informática", "color": "#334155" }
                         ]
                     }
                 ]
@@ -102,38 +102,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ],
                 "data": [
                     {
-                        "codigo": "CHU-120-02",
+                        "codigo": "MAT-120-02",
                         "asignatura": "Cálculo II",
                         "cr": 4,
                         "horario": "MI 18:00 - 20:00 (L310)\nJ 19:00 - 22:00 (K-203)",
-                        "profesor": "Miguel Angel Hernández",
+                        "profesor": "Profesor de Ejemplo Uno",
                         "estado": "AP",
                         "trim": 12
                     },
                     {
-                        "codigo": "CHU-121-01",
+                        "codigo": "MAT-121-01",
                         "asignatura": "ÁLGEBRA MATRICIAL",
                         "cr": 4,
                         "horario": "L 16:00 - 18:00 (Virtual-05)\nJ 16:00 - 18:00 (Virtual-02)",
-                        "profesor": "LEWIS BIENVENIDO SANTOS",
+                        "profesor": "PROFESOR DE EJEMPLO DOS",
                         "estado": "AP",
                         "trim": 9
                     },
                     {
-                        "codigo": "IRI-122-01",
+                        "codigo": "INF-122-01",
                         "asignatura": "Introducción a los Circuitos Lógicos",
                         "cr": 3,
                         "horario": "M 19:00 - 22:00 (L310)\nD 18:00 - 20:00 (Virtual-06)",
-                        "profesor": "Sucre Orlando Gómez",
+                        "profesor": "Profesora Ejemplo Tres",
                         "estado": "AP",
                         "trim": 11
                     },
                     {
-                        "codigo": "IRI-128-01",
+                        "codigo": "INF-128-01",
                         "asignatura": "Auditoría de Informática",
                         "cr": 3,
                         "horario": "L 19:00 - 22:00 (J-204)\nS 12:00 - 14:00 (Virtual-02)",
-                        "profesor": "Rafael Eugenio Robles",
+                        "profesor": "Profesor Ejemplo Cuatro",
                         "estado": "AP",
                         "trim": 13
                     }
@@ -157,7 +157,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "items": [
                 {
                     "type": "text",
-                    "value": "Cotuí, República Dominicana",
+                    "value": "Ciudad de Ejemplo",
                     "alignment": "center",
                     "font_size": 8.0,
                     "color": "#64748B"
@@ -165,15 +165,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 {
                     "type": "row",
                     "items": [
-                        { "type": "text", "value": "Teléfono: +1 809-585-2291", "font_size": 8.0, "color": "#64748B" },
-                        { "type": "text", "value": "informacion@uteco.edu.do", "font_size": 8.0, "color": "#64748B", "alignment": "center" },
-                        { "type": "text", "value": "www.uteco.edu.do", "font_size": 8.0, "color": "#64748B", "alignment": "right" }
+                        { "type": "text", "value": "Teléfono: +1 555-555-0100", "font_size": 8.0, "color": "#64748B" },
+                        { "type": "text", "value": "info@example.com", "font_size": 8.0, "color": "#64748B", "alignment": "center" },
+                        { "type": "text", "value": "www.example.com", "font_size": 8.0, "color": "#64748B", "alignment": "right" }
                     ]
                 },
                 {
                     "type": "row",
                     "items": [
-                        { "type": "text", "value": "UTECO\\2021-1022", "font_size": 8.0, "color": "#94A3B8" },
+                        { "type": "text", "value": "EJEMPLO\\usuario", "font_size": 8.0, "color": "#94A3B8" },
                         { "type": "text", "value": "26/11/2026 1:08 p. m.", "font_size": 8.0, "color": "#94A3B8", "alignment": "center" },
                         { "type": "page_number", "alignment": "right" }
                     ]
@@ -187,19 +187,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // 1. PDF
     let pdf_engine = PdfEngine::new();
     let pdf_bytes = pdf_engine.render(&doc_ast, None)?;
-    let pdf_path = "resultado_academico.pdf";
+    let pdf_path = "reporte_ejemplo.pdf";
     fs::write(pdf_path, &pdf_bytes)?;
     println!("[✓] PDF generado con éxito: {} ({} bytes)", pdf_path, pdf_bytes.len());
 
     // 2. Excel (XLSX)
     let excel_engine = ExcelEngine::new();
     let xlsx_bytes = excel_engine.render(&doc_ast, None)?;
-    let xlsx_path = match fs::write("resultado_academico.xlsx", &xlsx_bytes) {
-        Ok(_) => "resultado_academico.xlsx".to_string(),
+    let xlsx_path = match fs::write("reporte_ejemplo.xlsx", &xlsx_bytes) {
+        Ok(_) => "reporte_ejemplo.xlsx".to_string(),
         Err(_) => {
-            let alt = "resultado_academico_nuevo.xlsx".to_string();
+            let alt = "reporte_ejemplo_nuevo.xlsx".to_string();
             let _ = fs::write(&alt, &xlsx_bytes);
-            println!("[!] Nota: 'resultado_academico.xlsx' está abierto en Excel. Se guardó como '{}'", alt);
+            println!("[!] Nota: 'reporte_ejemplo.xlsx' está abierto en Excel. Se guardó como '{}'", alt);
             alt
         }
     };
@@ -208,12 +208,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // 3. Word (DOCX)
     let word_engine = WordEngine::new();
     let docx_bytes = word_engine.render(&doc_ast, None)?;
-    let docx_path = match fs::write("resultado_academico.docx", &docx_bytes) {
-        Ok(_) => "resultado_academico.docx".to_string(),
+    let docx_path = match fs::write("reporte_ejemplo.docx", &docx_bytes) {
+        Ok(_) => "reporte_ejemplo.docx".to_string(),
         Err(_) => {
-            let alt = "resultado_academico_nuevo.docx".to_string();
+            let alt = "reporte_ejemplo_nuevo.docx".to_string();
             let _ = fs::write(&alt, &docx_bytes);
-            println!("[!] Nota: 'resultado_academico.docx' está abierto en Word. Se guardó como '{}'", alt);
+            println!("[!] Nota: 'reporte_ejemplo.docx' está abierto en Word. Se guardó como '{}'", alt);
             alt
         }
     };

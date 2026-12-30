@@ -85,8 +85,8 @@ fn el_texto_alineado_a_la_derecha_usa_el_ancho_real() {
 #[test]
 fn intercala_un_titulo_por_grupo() {
     let filas = vec![
-        json!({ "carrera": "Informática", "concepto": "CHU-119 Cálculo I" }),
-        json!({ "carrera": "Informática", "concepto": "CHU-120 Física I" }),
+        json!({ "carrera": "Informática", "concepto": "MAT-119 Cálculo I" }),
+        json!({ "carrera": "Informática", "concepto": "MAT-120 Física I" }),
         json!({ "carrera": "Otros conceptos", "concepto": "Servicios estudiantiles" }),
     ];
     let pdf = render(json!({
