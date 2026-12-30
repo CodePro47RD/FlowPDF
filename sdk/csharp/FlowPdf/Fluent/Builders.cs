@@ -279,7 +279,34 @@ namespace FlowPdf.Fluent
         public TextBuilder Strike(bool strike = true) { _text.Strike = strike; return this; }
         public TextBuilder Font(string fontName) { _text.Font = fontName; return this; }
 
+        /// <summary>Agrega a continuación un tramo con su propio estilo, en el mismo párrafo.</summary>
+        public TextBuilder Span(string value, Action<TextSpanBuilder>? configure = null)
+        {
+            var builder = new TextSpanBuilder(value);
+            configure?.Invoke(builder);
+            (_text.Spans ??= new List<TextSpan>()).Add(builder.Build());
+            return this;
+        }
+
         public TextComponent Build() => _text;
+    }
+
+    /// <summary>Estilo de un tramo; lo que no se indica se hereda del texto.</summary>
+    public class TextSpanBuilder
+    {
+        private readonly TextSpan _span;
+
+        public TextSpanBuilder(string value)
+        {
+            _span = new TextSpan { Value = value };
+        }
+
+        public TextSpanBuilder Bold(bool bold = true) { _span.Bold = bold; return this; }
+        public TextSpanBuilder Italic(bool italic = true) { _span.Italic = italic; return this; }
+        public TextSpanBuilder Color(string hexColor) { _span.Color = hexColor; return this; }
+        public TextSpanBuilder Font(string fontName) { _span.Font = fontName; return this; }
+
+        public TextSpan Build() => _span;
     }
 
     public class TableBuilder

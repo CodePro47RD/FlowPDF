@@ -93,8 +93,8 @@ impl WordEngine {
         data: Option<&Value>,
     ) -> Result<Docx, String> {
         match comp {
-            ComponentAst::Text { value, style, bold, italic, font_size, color, alignment, .. } => {
-                let interpolated = interpolate_string(value, data);
+            ComponentAst::Text { value, style, bold, italic, font_size, color, alignment, spans, .. } => {
+                let runs = word_runs(value, spans.as_deref(), data, |s| s.to_string());
                 let is_bold = bold.unwrap_or(style.as_deref() == Some("h1") || style.as_deref() == Some("h2"));
                 let sz = font_size.map(|f| (f * 2.0) as usize).unwrap_or_else(|| {
                     match style.as_deref() {
@@ -105,33 +105,7 @@ impl WordEngine {
                     }
                 });
 
-                let mut p = Paragraph::new();
-                if let Some(align) = alignment {
-                    p = match align.as_str() {
-                        "center" => p.align(AlignmentType::Center),
-                        "right" => p.align(AlignmentType::Right),
-                        _ => p.align(AlignmentType::Left),
-                    };
-                }
-
-                let lines: Vec<&str> = interpolated.split('\n').collect();
-                for (l_idx, line) in lines.iter().enumerate() {
-                    let mut run = Run::new().add_text(*line);
-                    if is_bold {
-                        run = run.bold();
-                    }
-                    if italic.unwrap_or(false) {
-                        run = run.italic();
-                    }
-                    run = run.size(sz);
-                    if let Some(c) = color {
-                        run = run.color(c.trim_start_matches('#'));
-                    }
-                    if l_idx + 1 < lines.len() {
-                        run = run.add_break(BreakType::TextWrapping);
-                    }
-                    p = p.add_run(run);
-                }
+                let p = text_paragraph(&runs, alignment.as_deref(), is_bold, italic.unwrap_or(false), sz, color.as_deref());
 
                 doc = doc.add_paragraph(p);
             }
@@ -463,38 +437,12 @@ impl WordEngine {
 
     fn component_to_paragraphs(&self, comp: &ComponentAst, data: Option<&Value>, available_width_dxa: u32) -> Result<Vec<Paragraph>, String> {
         match comp {
-            ComponentAst::Text { value, style, bold, italic, font_size, color, alignment, .. } => {
-                let interpolated = clean_word_text(&interpolate_string(value, data));
+            ComponentAst::Text { value, style, bold, italic, font_size, color, alignment, spans, .. } => {
+                let runs = word_runs(value, spans.as_deref(), data, clean_word_text);
                 let is_bold = bold.unwrap_or(style.as_deref() == Some("h1") || style.as_deref() == Some("h2"));
                 let sz = font_size.map(|f| (f * 2.0) as usize).unwrap_or(20);
 
-                let mut p = Paragraph::new();
-                if let Some(align) = alignment {
-                    p = match align.as_str() {
-                        "center" => p.align(AlignmentType::Center),
-                        "right" => p.align(AlignmentType::Right),
-                        _ => p.align(AlignmentType::Left),
-                    };
-                }
-
-                let lines: Vec<&str> = interpolated.split('\n').collect();
-                for (l_idx, line) in lines.iter().enumerate() {
-                    let mut run = Run::new().add_text(*line);
-                    if is_bold {
-                        run = run.bold();
-                    }
-                    if italic.unwrap_or(false) {
-                        run = run.italic();
-                    }
-                    run = run.size(sz);
-                    if let Some(c) = color {
-                        run = run.color(c.trim_start_matches('#'));
-                    }
-                    if l_idx + 1 < lines.len() {
-                        run = run.add_break(BreakType::TextWrapping);
-                    }
-                    p = p.add_run(run);
-                }
+                let p = text_paragraph(&runs, alignment.as_deref(), is_bold, italic.unwrap_or(false), sz, color.as_deref());
 
                 Ok(vec![p])
             }
@@ -662,6 +610,53 @@ fn interpolate_string(text: &str, data: Option<&Value>) -> String {
         }
     }
     result
+}
+
+/// Tramos de un texto con sus datos ya puestos. `clean` solo se aplica a un texto de un único tramo:
+/// recortar cada tramo por separado pegaría las palabras de uno con las del siguiente.
+fn word_runs(value: &str, spans: Option<&[TextSpanAst]>, data: Option<&Value>, clean: impl Fn(&str) -> String) -> Vec<TextSpanAst> {
+    if spans.unwrap_or_default().is_empty() {
+        return vec![TextSpanAst { value: clean(&interpolate_string(value, data)), ..Default::default() }];
+    }
+    text_spans(value, spans)
+        .into_iter()
+        .map(|s| TextSpanAst { value: interpolate_string(&s.value, data), ..s })
+        .collect()
+}
+
+/// Párrafo con un `Run` por línea de cada tramo; lo que el tramo no indica lo pone el texto.
+fn text_paragraph(runs: &[TextSpanAst], alignment: Option<&str>, bold: bool, italic: bool, size: usize, color: Option<&str>) -> Paragraph {
+    let mut p = Paragraph::new();
+    if let Some(align) = alignment {
+        p = match align {
+            "center" => p.align(AlignmentType::Center),
+            "right" => p.align(AlignmentType::Right),
+            "justify" => p.align(AlignmentType::Both),
+            _ => p.align(AlignmentType::Left),
+        };
+    }
+
+    for span in runs {
+        let lines: Vec<&str> = span.value.split('\n').collect();
+        for (l_idx, line) in lines.iter().enumerate() {
+            let mut run = Run::new().add_text(*line);
+            if span.bold.unwrap_or(bold) {
+                run = run.bold();
+            }
+            if span.italic.unwrap_or(italic) {
+                run = run.italic();
+            }
+            run = run.size(size);
+            if let Some(c) = span.color.as_deref().or(color) {
+                run = run.color(c.trim_start_matches('#'));
+            }
+            if l_idx + 1 < lines.len() {
+                run = run.add_break(BreakType::TextWrapping);
+            }
+            p = p.add_run(run);
+        }
+    }
+    p
 }
 
 fn clean_word_text(s: &str) -> String {

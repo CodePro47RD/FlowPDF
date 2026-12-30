@@ -228,8 +228,14 @@ impl ExcelEngine {
         regular_format: &Format,
     ) -> Result<u32, String> {
         match comp {
-            ComponentAst::Text { value, style, bold, italic, font_size, color, alignment, .. } => {
-                let interpolated = clean_cell_text(&interpolate_string(value, data));
+            ComponentAst::Text { value, style, bold, italic, font_size, color, alignment, spans, .. } => {
+                let runs: Vec<TextSpanAst> = text_spans(value, spans.as_deref())
+                    .into_iter()
+                    .map(|s| TextSpanAst { value: interpolate_string(&s.value, data).replace('\t', " "), ..s })
+                    .filter(|s| !s.value.is_empty())
+                    .collect();
+                let joined: String = runs.iter().map(|s| s.value.as_str()).collect();
+                let interpolated = clean_cell_text(&joined);
                 let mut fmt = Format::new();
 
                 let is_bold = bold.unwrap_or(style.as_deref() == Some("h1") || style.as_deref() == Some("h2"));
@@ -275,6 +281,25 @@ impl ExcelEngine {
                         .map_err(|e| e.to_string())?;
                 } else {
                     worksheet.write_string_with_format(row, col, &interpolated, &fmt)
+                        .map_err(|e| e.to_string())?;
+                }
+
+                // Con varios tramos, la celda conserva el estilo de cada uno
+                if runs.len() > 1 {
+                    let formats: Vec<Format> = runs
+                        .iter()
+                        .map(|s| {
+                            let mut f = fmt.clone();
+                            f = if s.bold.unwrap_or(is_bold) { f.set_bold() } else { f.unset_bold() };
+                            f = if s.italic.unwrap_or(italic.unwrap_or(false)) { f.set_italic() } else { f.unset_italic() };
+                            match &s.color {
+                                Some(c) => f.set_font_color(parse_xlsx_color(c)),
+                                None => f,
+                            }
+                        })
+                        .collect();
+                    let rich: Vec<(&Format, &str)> = formats.iter().zip(&runs).map(|(f, s)| (f, s.value.as_str())).collect();
+                    worksheet.write_rich_string_with_format(row, col, &rich, &fmt)
                         .map_err(|e| e.to_string())?;
                 }
                 row += 1;

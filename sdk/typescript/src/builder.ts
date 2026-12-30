@@ -23,6 +23,7 @@ import {
     TableComponent,
     TextAlignment,
     TextComponent,
+    TextSpan,
     TextStyle
 } from './types';
 
@@ -134,6 +135,12 @@ export class TextBuilder {
     underline(underline = true): this { this._text.underline = underline; return this; }
     strike(strike = true): this { this._text.strike = strike; return this; }
     font(font: string): this { this._text.font = font; return this; }
+
+    /** Agrega a continuación un tramo con su propio estilo, en el mismo párrafo. */
+    span(value: string, style?: Omit<TextSpan, 'value'>): this {
+        (this._text.spans ??= []).push({ value, ...style });
+        return this;
+    }
 
     build(): TextComponent {
         return this._text;
