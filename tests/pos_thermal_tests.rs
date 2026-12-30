@@ -63,6 +63,7 @@ fn test_pos_80mm_thermal_ticket_auto_height() {
                 bold: Some(true),
                 italic: None,
                 underline: None,
+                spans: None,
             },
             ComponentAst::Text {
                 value: "RNC: 1-01-98765-4 | Tel: 809-555-0199".to_string(),
@@ -74,6 +75,7 @@ fn test_pos_80mm_thermal_ticket_auto_height() {
                 bold: None,
                 italic: None,
                 underline: None,
+                spans: None,
             },
             ComponentAst::Divider {
                 thickness: 1.0,
@@ -136,6 +138,7 @@ fn test_pos_80mm_thermal_ticket_auto_height() {
                             bold: Some(true),
                             italic: None,
                             underline: None,
+                            spans: None,
                         },
                     },
                     RowItemAst::Detailed {
@@ -151,6 +154,7 @@ fn test_pos_80mm_thermal_ticket_auto_height() {
                             bold: Some(true),
                             italic: None,
                             underline: None,
+                            spans: None,
                         },
                     },
                 ],
@@ -185,6 +189,7 @@ fn test_pos_80mm_thermal_ticket_auto_height() {
                 bold: None,
                 italic: None,
                 underline: None,
+                spans: None,
             },
         ]),
         footer: None,
@@ -237,6 +242,7 @@ fn test_pos_58mm_thermal_ticket() {
                 bold: Some(true),
                 italic: None,
                 underline: None,
+                spans: None,
             },
             ComponentAst::Divider {
                 thickness: 0.8,
@@ -254,6 +260,7 @@ fn test_pos_58mm_thermal_ticket() {
                 bold: None,
                 italic: None,
                 underline: None,
+                spans: None,
             },
             ComponentAst::Divider {
                 thickness: 0.8,
@@ -271,6 +278,7 @@ fn test_pos_58mm_thermal_ticket() {
                 bold: Some(true),
                 italic: None,
                 underline: None,
+                spans: None,
             },
         ]),
         footer: None,

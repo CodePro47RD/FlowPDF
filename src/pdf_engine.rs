@@ -108,11 +108,50 @@ impl Pager {
 
 /// Texto ya partido en líneas, listo para dibujarse.
 struct TextLayout {
-    lines: Vec<(String, f32)>, // línea y su desplazamiento horizontal según la alineación
-    font_ref: String,
+    lines: Vec<TextLine>,
     size: f32,
-    color: Color,
     line_height: f32,
+}
+
+struct TextLine {
+    runs: Vec<TextRun>,
+    dx: f32,           // desplazamiento horizontal según la alineación
+    word_spacing: f32, // espacio extra entre palabras (texto justificado)
+}
+
+impl TextLine {
+    fn into_op(mut self, size: f32, x: f32, y: f32) -> PdfOp {
+        let x = x + self.dx;
+        if self.runs.len() == 1 && self.word_spacing == 0.0 {
+            let TextRun { text, font_ref, color } = self.runs.remove(0);
+            return PdfOp::Text { text, font_ref, size, x, y, color };
+        }
+        PdfOp::TextRuns { runs: self.runs, size, x, y, word_spacing: self.word_spacing }
+    }
+}
+
+/// Parte de una línea con una misma fuente y color.
+pub struct TextRun {
+    pub text: String,
+    pub font_ref: String,
+    pub color: Color,
+}
+
+/// Fuente y color de un tramo de texto.
+struct SpanStyle {
+    font_ref: String,
+    custom: Option<Arc<CustomFont>>,
+    bold: bool,
+    color: Color,
+}
+
+impl SpanStyle {
+    fn measure(&self, s: &str, size: f32) -> f32 {
+        match &self.custom {
+            Some(cf) => cf.measure_text_width(s, size),
+            None => helvetica_width(s, size, self.bold),
+        }
+    }
 }
 
 /// Fila de una tabla ya medida: de datos (líneas de cada celda) o título de grupo a todo el ancho.
@@ -313,17 +352,10 @@ impl PdfEngine {
 
             ComponentAst::Text { .. } => {
                 let layout = self.layout_text(comp, ctx, available_w);
-                for (line, dx) in layout.lines {
+                for line in layout.lines {
                     pager.ensure(layout.line_height);
                     let y = pager.y;
-                    pager.ops().push(PdfOp::Text {
-                        text: line,
-                        font_ref: layout.font_ref.clone(),
-                        size: layout.size,
-                        x: x + dx,
-                        y,
-                        color: layout.color,
-                    });
+                    pager.ops().push(line.into_op(layout.size, x, y));
                     pager.y += layout.line_height;
                 }
                 Ok(())
@@ -396,15 +428,8 @@ impl PdfEngine {
             ComponentAst::Text { .. } => {
                 let layout = self.layout_text(comp, ctx, available_w);
                 let total_h = layout.lines.len() as f32 * layout.line_height;
-                for (idx, (line, dx)) in layout.lines.into_iter().enumerate() {
-                    ops.push(PdfOp::Text {
-                        text: line,
-                        font_ref: layout.font_ref.clone(),
-                        size: layout.size,
-                        x: x + dx,
-                        y: y + (idx as f32 * layout.line_height),
-                        color: layout.color,
-                    });
+                for (idx, line) in layout.lines.into_iter().enumerate() {
+                    ops.push(line.into_op(layout.size, x, y + (idx as f32 * layout.line_height)));
                 }
                 Ok(Size::new(available_w, total_h))
             }
@@ -746,11 +771,10 @@ impl PdfEngine {
 
     /// Estilo, fuente y líneas de un texto para un ancho dado.
     fn layout_text(&self, comp: &ComponentAst, ctx: &mut RenderCtx, available_w: f32) -> TextLayout {
-        let ComponentAst::Text { value, style, font, alignment, color, font_size, bold, .. } = comp else {
+        let ComponentAst::Text { value, style, font, alignment, color, font_size, bold, spans, .. } = comp else {
             unreachable!("layout_text solo recibe textos");
         };
 
-        let interpolated = interpolate_string(value, ctx.data);
         let (default_font_name, default_size, default_color) = match style.as_deref() {
             Some("h1") => ("Helvetica-Bold", 22.0, Color::rgb(0.1, 0.1, 0.2)),
             Some("h2") => ("Helvetica-Bold", 16.0, Color::rgb(0.12, 0.23, 0.54)),
@@ -764,52 +788,47 @@ impl PdfEngine {
         let text_color = color.as_deref().map(Color::from_hex).unwrap_or(default_color);
         let align = alignment.as_deref().unwrap_or("left");
 
-        // Fuente personalizada (del documento o global) o estándar Type1
-        let custom_font = font.as_ref().and_then(|font_name| {
-            let lower = font_name.to_lowercase();
-            if let Some((alias, cf)) = ctx.fonts.get(&lower) {
-                Some((alias.clone(), cf.clone()))
-            } else if let Some(gf) = get_global_font(font_name) {
-                let alias = format!("/FC{}", ctx.font_counter);
-                ctx.font_counter += 1;
-                ctx.fonts.insert(lower, (alias.clone(), gf.clone()));
-                Some((alias, gf))
-            } else {
-                None
-            }
-        });
-
-        let (font_ref, custom) = match custom_font {
-            Some((alias, cf)) => (alias, Some(cf)),
-            None => ((if is_bold { "/F2" } else { "/F1" }).to_string(), None),
-        };
-
-        let measure = |s: &str| -> f32 {
-            match &custom {
-                Some(cf) => cf.measure_text_width(s, size),
-                None => helvetica_width(s, size, is_bold),
-            }
-        };
-
-        let mut lines = wrap_words(&interpolated, available_w, &measure);
-        if lines.is_empty() {
-            lines.push(interpolated);
+        let mut texts = Vec::new();
+        let mut styles = Vec::new();
+        for span in text_spans(value, spans.as_deref()) {
+            let bold = span.bold.unwrap_or(is_bold);
+            let (font_ref, custom) = resolve_font(span.font.as_ref().or(font.as_ref()), bold, ctx);
+            let color = span.color.as_deref().map(Color::from_hex).unwrap_or(text_color);
+            texts.push(interpolate_string(&span.value, ctx.data));
+            styles.push(SpanStyle { font_ref, custom, bold, color });
         }
 
+        let parts: Vec<&str> = texts.iter().map(String::as_str).collect();
+        let measure = |idx: usize, s: &str| styles[idx].measure(s, size);
+        let mut lines = wrap_spans(&parts, available_w, &measure);
+        if lines.is_empty() {
+            lines.push(Vec::new()); // un texto vacío ocupa su línea
+        }
+
+        let last = lines.len() - 1;
         let lines = lines
             .into_iter()
-            .map(|line| {
-                let line_w = measure(&line);
+            .enumerate()
+            .map(|(idx, line)| {
+                let line_w = line_width(&line, &measure);
+                let free = (available_w - line_w).max(0.0);
                 let dx = match align {
-                    "center" => ((available_w - line_w) / 2.0).max(0.0),
-                    "right" => (available_w - line_w).max(0.0),
+                    "center" => free / 2.0,
+                    "right" => free,
                     _ => 0.0,
                 };
-                (line, dx)
+                let spaces: usize = line.iter().map(|(_, t)| t.matches(' ').count()).sum();
+                // La última línea de un párrafo justificado queda a la izquierda
+                let word_spacing = if align == "justify" && idx < last && spaces > 0 { free / spaces as f32 } else { 0.0 };
+                let runs = line
+                    .into_iter()
+                    .map(|(s, text)| TextRun { text, font_ref: styles[s].font_ref.clone(), color: styles[s].color })
+                    .collect();
+                TextLine { runs, dx, word_spacing }
             })
             .collect();
 
-        TextLayout { lines, font_ref, size, color: text_color, line_height: size * 1.35 }
+        TextLayout { lines, size, line_height: size * 1.35 }
     }
 
     /// Anchos de columna, líneas de cada celda y alto de cada fila (las celdas parten su texto). Las
@@ -1226,6 +1245,31 @@ fn page_content(page_w: f32, page_h: f32, ops: Vec<PdfOp>, watermarks: &[Waterma
                 )
                 .unwrap();
             }
+            // Toda la línea en un solo bloque BT/ET: el visor avanza de un estilo al siguiente y al copiar o
+            // extraer el texto sale la línea completa
+            PdfOp::TextRuns { runs, size, x, y, word_spacing } => {
+                if runs.is_empty() {
+                    continue;
+                }
+                let pdf_y = page_h - y - size;
+                write!(content_stream, "BT 1 0 0 1 {x:.2} {pdf_y:.2} Tm").unwrap();
+                if word_spacing != 0.0 {
+                    write!(content_stream, " {word_spacing:.4} Tw").unwrap();
+                }
+                for TextRun { text, font_ref, color } in runs {
+                    let hex_str = crate::encoding::unicode_to_winansi_hex(&text);
+                    write!(
+                        content_stream,
+                        " {font_ref} {size} Tf {r:.3} {g:.3} {b:.3} rg {hex_str} Tj",
+                        r = color.r,
+                        g = color.g,
+                        b = color.b,
+                    )
+                    .unwrap();
+                }
+                // Tw sobrevive a ET: se restablece para el texto siguiente
+                writeln!(content_stream, "{} ET", if word_spacing != 0.0 { " 0 Tw" } else { "" }).unwrap();
+            }
             PdfOp::Line { x1, y1, x2, y2, thickness, color, style } => {
                 let pdf_y1 = page_h - y1;
                 let pdf_y2 = page_h - y2;
@@ -1421,37 +1465,101 @@ fn add_image(doc: &mut Document, img: &PdfImage) -> Result<ObjectId, String> {
     Ok(doc.add_object(stream))
 }
 
-/// Parte el texto por palabras para que cada línea quepa en `max_w`; una palabra más larga que la
-/// línea se corta por caracteres.
-fn wrap_words(text: &str, max_w: f32, measure: &dyn Fn(&str) -> f32) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut current = String::new();
+/// Fuente personalizada (del documento o global) o, si no hay, la estándar Type1.
+fn resolve_font(name: Option<&String>, bold: bool, ctx: &mut RenderCtx) -> (String, Option<Arc<CustomFont>>) {
+    if let Some(name) = name {
+        let lower = name.to_lowercase();
+        if let Some((alias, cf)) = ctx.fonts.get(&lower) {
+            return (alias.clone(), Some(cf.clone()));
+        }
+        if let Some(gf) = get_global_font(name) {
+            let alias = format!("/FC{}", ctx.font_counter);
+            ctx.font_counter += 1;
+            ctx.fonts.insert(lower, (alias.clone(), gf.clone()));
+            return (alias, Some(gf));
+        }
+    }
+    ((if bold { "/F2" } else { "/F1" }).to_string(), None)
+}
 
-    for word in text.split_whitespace() {
-        let candidate = if current.is_empty() { word.to_string() } else { format!("{current} {word}") };
-        if measure(&candidate) <= max_w || current.is_empty() && measure(word) <= max_w {
+/// Trozos de una línea: índice del tramo del que salen y su texto.
+type SpanLine = Vec<(usize, String)>;
+
+fn push_span(line: &mut SpanLine, idx: usize, text: &str) {
+    match line.last_mut() {
+        Some((last, t)) if *last == idx => t.push_str(text),
+        _ => line.push((idx, text.to_string())),
+    }
+}
+
+fn line_width(line: &SpanLine, measure: &dyn Fn(usize, &str) -> f32) -> f32 {
+    line.iter().map(|(idx, t)| measure(*idx, t)).sum()
+}
+
+/// Parte los tramos por palabras para que cada línea quepa en `max_w`; una palabra más larga que la
+/// línea se corta por caracteres. Una palabra puede repartirse entre tramos ("**Total**:").
+fn wrap_spans(spans: &[&str], max_w: f32, measure: &dyn Fn(usize, &str) -> f32) -> Vec<SpanLine> {
+    // Cada palabra con el tramo del espacio que la precede
+    let mut words: Vec<(usize, SpanLine)> = Vec::new();
+    let mut space = Some(0);
+    for (idx, text) in spans.iter().enumerate() {
+        for piece in text.split_inclusive(char::is_whitespace) {
+            let word = piece.trim_end();
+            if !word.is_empty() {
+                match (space.take(), words.last_mut()) {
+                    (None, Some((_, last))) => push_span(last, idx, word),
+                    (s, _) => words.push((s.unwrap_or(idx), vec![(idx, word.to_string())])),
+                }
+            }
+            if word.len() < piece.len() {
+                space.get_or_insert(idx);
+            }
+        }
+    }
+
+    let mut lines = Vec::new();
+    let mut current = SpanLine::new();
+    for (space_idx, word) in words {
+        let mut candidate = current.clone();
+        if !candidate.is_empty() {
+            push_span(&mut candidate, space_idx, " ");
+        }
+        for (idx, t) in &word {
+            push_span(&mut candidate, *idx, t);
+        }
+        if line_width(&candidate, measure) <= max_w {
             current = candidate;
             continue;
         }
         if !current.is_empty() {
             lines.push(std::mem::take(&mut current));
         }
-        // Palabra que no cabe ni sola: se corta
-        let mut piece = String::new();
-        for ch in word.chars() {
-            piece.push(ch);
-            if measure(&piece) > max_w && piece.chars().count() > 1 {
-                piece.pop();
-                lines.push(std::mem::take(&mut piece));
-                piece.push(ch);
+        // La palabra pasa a la línea siguiente; si no cabe ni sola, se corta
+        for (idx, t) in &word {
+            for ch in t.chars() {
+                let mut piece = current.clone();
+                push_span(&mut piece, *idx, ch.encode_utf8(&mut [0; 4]));
+                if !current.is_empty() && line_width(&piece, measure) > max_w {
+                    lines.push(std::mem::take(&mut current));
+                    push_span(&mut current, *idx, ch.encode_utf8(&mut [0; 4]));
+                } else {
+                    current = piece;
+                }
             }
         }
-        current = piece;
     }
     if !current.is_empty() {
         lines.push(current);
     }
     lines
+}
+
+/// `wrap_spans` para un texto de un solo estilo.
+fn wrap_words(text: &str, max_w: f32, measure: &dyn Fn(&str) -> f32) -> Vec<String> {
+    wrap_spans(&[text], max_w, &|_, s| measure(s))
+        .into_iter()
+        .map(|line| line.into_iter().map(|(_, t)| t).collect())
+        .collect()
 }
 
 /// Líneas de una celda de tabla para su ancho (descontando el relleno).
@@ -1467,6 +1575,8 @@ fn wrap_cell(text: &str, col_w: f32, bold: bool, size: f32, pad_x: f32) -> Vec<S
 
 pub enum PdfOp {
     Text { text: String, font_ref: String, size: f32, x: f32, y: f32, color: Color },
+    /// Línea de texto con varios estilos o con espacio extra entre palabras (justificada).
+    TextRuns { runs: Vec<TextRun>, size: f32, x: f32, y: f32, word_spacing: f32 },
     Line { x1: f32, y1: f32, x2: f32, y2: f32, thickness: f32, color: Color, style: Option<String> },
     RectFill { rect: Rect, color: Color },
     RectStroke { rect: Rect, thickness: f32, color: Color },
@@ -1497,6 +1607,9 @@ impl PdfOp {
         let mover = |r: Rect| Rect::new(r.x + dx, r.y + dy, r.width, r.height);
         match self {
             PdfOp::Text { text, font_ref, size, x, y, color } => PdfOp::Text { text, font_ref, size, x: x + dx, y: y + dy, color },
+            PdfOp::TextRuns { runs, size, x, y, word_spacing } => {
+                PdfOp::TextRuns { runs, size, x: x + dx, y: y + dy, word_spacing }
+            }
             PdfOp::Line { x1, y1, x2, y2, thickness, color, style } => {
                 PdfOp::Line { x1: x1 + dx, y1: y1 + dy, x2: x2 + dx, y2: y2 + dy, thickness, color, style }
             }

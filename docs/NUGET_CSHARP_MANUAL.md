@@ -201,12 +201,17 @@ col.Text("Título Principal", t => t
     .Bold()                 // Negrita
     .Italic()               // Cursiva
     .Color("#1E3A8A")       // Color hexadecimal (#RGB o #RRGGBB)
-    .AlignCenter()          // .AlignLeft(), .AlignCenter(), .AlignRight(), .AlignJustify()
+    .AlignCenter()          // .AlignLeft(), .AlignCenter(), .AlignRight(), .Justify()
 );
 
 // Helpers semánticos predefinidos:
 col.Text("Subtítulo H2", t => t.H2().Color("#0F766E"));
 col.Text("Nota aclaratoria pequeña", t => t.Caption().Italic());
+
+// Varios estilos en un mismo párrafo: cada tramo hereda del texto lo que no indica
+col.Text("El pedido ", t => t.Justify()
+    .Span("A-1042", s => s.Bold())
+    .Span(" se entrega el lunes."));
 ```
 
 #### Soporte Completo para Unicode, Acentos y Caracteres Internacionales

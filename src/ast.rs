@@ -65,11 +65,34 @@ impl Default for PageConfigAst {
     }
 }
 
+/// Tramo de un texto. Lo que no se indica se hereda del texto que lo contiene.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct TextSpanAst {
+    pub value: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bold: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub italic: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+}
+
+/// Los tramos de un texto en orden, empezando por su `value`; sin los vacíos.
+pub(crate) fn text_spans(value: &str, spans: Option<&[TextSpanAst]>) -> Vec<TextSpanAst> {
+    std::iter::once(TextSpanAst { value: value.to_string(), ..Default::default() })
+        .chain(spans.unwrap_or_default().iter().cloned())
+        .filter(|s| !s.value.is_empty())
+        .collect()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum ComponentAst {
     #[serde(rename = "text")]
     Text {
+        #[serde(default)]
         value: String,
         style: Option<String>,
         font: Option<String>,
@@ -79,6 +102,9 @@ pub enum ComponentAst {
         bold: Option<bool>,
         italic: Option<bool>,
         underline: Option<bool>,
+        /// Tramos con estilo propio que siguen a `value` en el mismo párrafo.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        spans: Option<Vec<TextSpanAst>>,
     },
     #[serde(rename = "spacer")]
     Spacer {

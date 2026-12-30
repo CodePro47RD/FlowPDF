@@ -29,6 +29,15 @@ export type ChartType = 'bar' | 'line' | 'pie' | 'area' | 'donut' | 'multi_bar';
 export type BarcodeType = 'code128' | 'ean13';
 export type ColumnFormat = 'currency' | 'number' | 'percentage' | 'date' | 'uppercase' | 'lowercase' | string;
 
+/** Tramo de un texto. Lo que no se indica se hereda del texto que lo contiene. */
+export interface TextSpan {
+    value: string;
+    bold?: boolean;
+    italic?: boolean;
+    color?: string;
+    font?: string;
+}
+
 export interface TextComponent {
     type: 'text';
     value: string;
@@ -41,6 +50,8 @@ export interface TextComponent {
     underline?: boolean;
     strike?: boolean;
     font?: string;
+    /** Tramos con estilo propio que siguen a `value` en el mismo párrafo. */
+    spans?: TextSpan[];
 }
 
 export interface ImageComponent {

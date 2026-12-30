@@ -28,6 +28,19 @@ Text("Total a Pagar: $15,000", style=Typography.BODY_BOLD)
 }
 ```
 
+Con varios estilos en el mismo párrafo (`spans` continúa a `value` y hereda su estilo):
+```json
+{
+  "type": "text",
+  "value": "El pedido ",
+  "alignment": "justify",
+  "spans": [
+    { "value": "{{ numero }}", "bold": true },
+    { "value": " se entrega el lunes." }
+  ]
+}
+```
+
 ---
 
 ## 2. Table (Tablas Dinámicas)

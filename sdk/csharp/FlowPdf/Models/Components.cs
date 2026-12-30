@@ -3,6 +3,29 @@ using System.Text.Json.Serialization;
 
 namespace FlowPdf.Models
 {
+    /// <summary>Tramo de un texto. Lo que no se indica se hereda del texto que lo contiene.</summary>
+    public class TextSpan
+    {
+        [JsonPropertyName("value")]
+        public string Value { get; set; } = string.Empty;
+
+        [JsonPropertyName("bold")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? Bold { get; set; }
+
+        [JsonPropertyName("italic")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? Italic { get; set; }
+
+        [JsonPropertyName("color")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Color { get; set; }
+
+        [JsonPropertyName("font")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Font { get; set; }
+    }
+
     public class TextComponent : ComponentDefinition
     {
         [JsonPropertyName("value")]
@@ -43,6 +66,11 @@ namespace FlowPdf.Models
         [JsonPropertyName("font")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? Font { get; set; }
+
+        /// <summary>Tramos con estilo propio que siguen a <see cref="Value"/> en el mismo párrafo.</summary>
+        [JsonPropertyName("spans")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<TextSpan>? Spans { get; set; }
 
         public TextComponent() { }
 

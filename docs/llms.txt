@@ -140,7 +140,8 @@ Renderiza cadenas de texto con ajuste automático de línea, compatibilidad tota
 | `bold` | `bold` | `bool` | `false` | Activa variante en negrita de la fuente. |
 | `italic` | `italic` | `bool` | `false` | Activa variante cursiva de la fuente. |
 | `underline` | `underline` | `bool` | `false` | Traza una línea inferior de subrayado. |
-| `alignment` | `alignment` | `string` | `"left"` | Alineación: `"left"`, `"center"`, `"right"`, `"justify"`. |
+| `alignment` | `alignment` | `string` | `"left"` | Alineación: `"left"`, `"center"`, `"right"`, `"justify"` (PDF y Word; en Excel queda a la izquierda). |
+| `spans` | `spans` | `array` | — | Tramos con estilo propio que siguen a `value` en el mismo párrafo (ver abajo). |
 
 #### Ejemplos en Todos los Lenguajes
 
@@ -204,6 +205,47 @@ c.text("Factura Comercial #9842", lambda t: t
   "alignment": "center",
   "bold": true,
   "underline": true
+}
+```
+
+#### Varios estilos en un mismo párrafo (`spans`)
+Cada tramo admite `value`, `bold`, `italic`, `color` y `font`; lo que no indica lo hereda del texto. El párrafo se
+parte en líneas y se alinea como uno solo. Los espacios entre tramos se escriben en el propio `value`. Funciona en
+PDF, Word y Excel (la cursiva, solo en Word y Excel; `font`, solo en PDF).
+
+```csharp
+c.Text("El pedido ", t => t.Justify()
+    .Span("A-1042", s => s.Bold())
+    .Span(" se entrega el ")
+    .Span("lunes", s => s.Bold().Color("#0066FF"))
+    .Span("."));
+```
+
+```typescript
+c.text("El pedido ", t => t.justify().span("A-1042", { bold: true }).span(" se entrega el lunes."));
+```
+
+```java
+c.text("El pedido ", t -> t.justify().span("A-1042", s -> s.bold()).span(" se entrega el lunes."));
+```
+
+```php
+$c->text("El pedido ", fn($t) => $t->justify()->span("A-1042", bold: true)->span(" se entrega el lunes."));
+```
+
+```python
+c.text("El pedido ", lambda t: t.justify().span("A-1042", bold=True).span(" se entrega el lunes."))
+```
+
+```json
+{
+  "type": "text",
+  "value": "El pedido ",
+  "alignment": "justify",
+  "spans": [
+    { "value": "A-1042", "bold": true },
+    { "value": " se entrega el lunes." }
+  ]
 }
 ```
 

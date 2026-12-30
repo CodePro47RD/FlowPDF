@@ -157,6 +157,23 @@ class TextBuilder:
         self._text["font"] = font_name
         return self
 
+    def justify(self) -> TextBuilder:
+        return self.align("justify")
+
+    def span(
+        self,
+        value: str,
+        bold: Optional[bool] = None,
+        italic: Optional[bool] = None,
+        color: Optional[str] = None,
+        font: Optional[str] = None,
+    ) -> TextBuilder:
+        """Agrega a continuación un tramo con su propio estilo, en el mismo párrafo."""
+        style = {"bold": bold, "italic": italic, "color": color, "font": font}
+        span = {"value": str(value), **{k: v for k, v in style.items() if v is not None}}
+        self._text.setdefault("spans", []).append(span)
+        return self
+
     def build(self) -> Dict[str, Any]:
         return dict(self._text)
 
