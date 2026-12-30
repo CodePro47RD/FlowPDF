@@ -88,7 +88,7 @@ fn la_celda_larga_parte_su_texto_en_varias_lineas() {
     };
 
     let corta = Document::load_mem(&tabla("Algebra")).unwrap();
-    let larga = Document::load_mem(&tabla("ESPECIAL CHU-121-01 ALGEBRA MATRICIAL Y GEOMETRIA ANALITICA")).unwrap();
+    let larga = Document::load_mem(&tabla("ESPECIAL MAT-121-01 ALGEBRA MATRICIAL Y GEOMETRIA ANALITICA")).unwrap();
     assert!(
         textos_en_pagina(&larga, 1) >= textos_en_pagina(&corta, 1) + 2,
         "el concepto largo debería ocupar varias líneas"
@@ -103,13 +103,13 @@ fn la_celda_larga_parte_su_texto_en_varias_lineas() {
 fn el_encabezado_acepta_una_columna() {
     let pdf = render(json!({
         "header": { "type": "column", "items": [
-            { "type": "text", "value": "UTECO", "bold": true },
+            { "type": "text", "value": "EMPRESA", "bold": true },
             { "type": "divider" }
         ]},
         "content": { "type": "text", "value": "Cuerpo" }
     }));
     let doc = Document::load_mem(&pdf).unwrap();
-    assert!(texto_pagina(&doc, 1).contains("UTECO"));
+    assert!(texto_pagina(&doc, 1).contains("EMPRESA"));
 }
 
 /// PNG RGBA de 4x4 con la mitad transparente.

@@ -45,3 +45,6 @@ dist/
 *.crate
 *.zip
 ~$*
+
+# Salida de examples/generar_comparacion.rs
+/reporte_ejemplo*

@@ -540,7 +540,7 @@ fn test_complex_academic_record_multi_format_parity() {
             "items": [
                 {
                     "type": "text",
-                    "value": "Universidad Tecnológica del Cibao Oriental",
+                    "value": "Instituto de Ejemplo",
                     "style": "h2",
                     "alignment": "center",
                     "bold": true,
@@ -548,13 +548,13 @@ fn test_complex_academic_record_multi_format_parity() {
                 },
                 {
                     "type": "text",
-                    "value": "Av. Universitaria No. 100, Cotuí, provincia Sánchez Ramírez, República Dominicana",
+                    "value": "Calle de Ejemplo No. 100, Ciudad de Ejemplo, provincia de Ejemplo",
                     "alignment": "center",
                     "color": "#475569"
                 },
                 {
                     "type": "text",
-                    "value": "DIVISIÓN ADMISIONES Y REGISTRO",
+                    "value": "DEPARTAMENTO DE EJEMPLO",
                     "alignment": "center",
                     "bold": true,
                     "color": "#1E3A8A"
@@ -581,16 +581,16 @@ fn test_complex_academic_record_multi_format_parity() {
                         "type": "column",
                         "spacing": 2.0,
                         "items": [
-                            { "type": "text", "value": "MATRÍCULA: 2021-1022", "bold": true },
-                            { "type": "text", "value": "PENSUM: 046-2014 (PRIMARIO)", "color": "#334155" }
+                            { "type": "text", "value": "MATRÍCULA: 0000-0001", "bold": true },
+                            { "type": "text", "value": "PENSUM: 001-0000 (PRIMARIO)", "color": "#334155" }
                         ]
                     },
                     {
                         "type": "column",
                         "spacing": 2.0,
                         "items": [
-                            { "type": "text", "value": "ESTUDIANTE: LUIS ANGEL FERNÁNDEZ", "bold": true },
-                            { "type": "text", "value": "CARRERA : 0015 Licenciatura en Informática", "color": "#334155" }
+                            { "type": "text", "value": "ESTUDIANTE: NOMBRE DE EJEMPLO", "bold": true },
+                            { "type": "text", "value": "CARRERA : 0001 Licenciatura en Informática", "color": "#334155" }
                         ]
                     }
                 ]
@@ -616,38 +616,38 @@ fn test_complex_academic_record_multi_format_parity() {
                 ],
                 "data": [
                     {
-                        "codigo": "CHU-120-02",
+                        "codigo": "MAT-120-02",
                         "asignatura": "Cálculo II",
                         "cr": 4,
                         "horario": "MI 18:00 - 20:00 (L310)\nJ 19:00 - 22:00 (K-203)",
-                        "profesor": "Miguel Angel Hernández",
+                        "profesor": "Profesor de Ejemplo Uno",
                         "estatus": "AP",
                         "trim": 12
                     },
                     {
-                        "codigo": "CHU-121-01",
+                        "codigo": "MAT-121-01",
                         "asignatura": "ÁLGEBRA MATRICIAL",
                         "cr": 4,
                         "horario": "L 16:00 - 18:00 (Virtual-05)\nJ 16:00 - 18:00 (Virtual-02)",
-                        "profesor": "LEWIS BIENVENIDO SANTOS",
+                        "profesor": "PROFESOR DE EJEMPLO DOS",
                         "estatus": "AP",
                         "trim": 9
                     },
                     {
-                        "codigo": "IRI-122-01",
+                        "codigo": "INF-122-01",
                         "asignatura": "Introducción a Circuitos Lógicos",
                         "cr": 3,
                         "horario": "M 19:00 - 22:00 (L310)\nD 18:00 - 20:00 (Virtual-06)",
-                        "profesor": "Sucre Orlando Gómez",
+                        "profesor": "Profesora Ejemplo Tres",
                         "estatus": "AP",
                         "trim": 11
                     },
                     {
-                        "codigo": "IRI-128-01",
+                        "codigo": "INF-128-01",
                         "asignatura": "Auditoría de Informática",
                         "cr": 3,
                         "horario": "L 19:00 - 22:00 (J-204)\nS 12:00 - 14:00 (Virtual-02)",
-                        "profesor": "Rafael Eugenio Robles",
+                        "profesor": "Profesor Ejemplo Cuatro",
                         "estatus": "AP",
                         "trim": 13
                     }
@@ -671,22 +671,22 @@ fn test_complex_academic_record_multi_format_parity() {
             "items": [
                 {
                     "type": "text",
-                    "value": "Cotuí, República Dominicana",
+                    "value": "Ciudad de Ejemplo",
                     "alignment": "center",
                     "color": "#64748B"
                 },
                 {
                     "type": "row",
                     "items": [
-                        { "type": "text", "value": "Teléfono: +1 809-585-2291", "color": "#64748B" },
-                        { "type": "text", "value": "informacion@uteco.edu.do", "color": "#64748B", "alignment": "center" },
-                        { "type": "text", "value": "www.uteco.edu.do", "color": "#64748B", "alignment": "right" }
+                        { "type": "text", "value": "Teléfono: +1 555-555-0100", "color": "#64748B" },
+                        { "type": "text", "value": "info@example.com", "color": "#64748B", "alignment": "center" },
+                        { "type": "text", "value": "www.example.com", "color": "#64748B", "alignment": "right" }
                     ]
                 },
                 {
                     "type": "row",
                     "items": [
-                        { "type": "text", "value": "UTECO\\edwin.abreu", "color": "#94A3B8" },
+                        { "type": "text", "value": "EJEMPLO\\usuario", "color": "#94A3B8" },
                         { "type": "text", "value": "26/11/2026", "color": "#94A3B8", "alignment": "center" },
                         { "type": "page_number", "alignment": "right" }
                     ]
